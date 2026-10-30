@@ -1,0 +1,58 @@
+# redis-cli (container redis-hidroponia), logo após o teste de comandos
+
+127.0.0.1:6379> ZRANGE device:irrigacao01:commands 0 2 REV WITHSCORES
+cmd-1793328132919      1793328132919
+cmd-1793328131404      1793328131404
+cmd-1793328130117      1793328130117
+
+127.0.0.1:6379> HGETALL device:irrigacao01:command:cmd-1793328130117
+requestId              cmd-1793328130117
+deviceId               irrigacao01
+action                 set
+target                 bomba
+value                  true
+topic                  irrigacao01/command
+status                 executado
+sentAt                 2026-10-30T02:42:10.117Z
+sentAtMs               1793328130117
+confirmedState         true
+confirmedAt            2026-10-30T02:42:11.126Z
+latencyMs              1009
+
+127.0.0.1:6379> HGETALL device:irrigacao01:command:cmd-1793328131404
+requestId              cmd-1793328131404
+deviceId               irrigacao01
+action                 set
+target                 bomba
+value                  false
+topic                  irrigacao01/command
+status                 executado
+sentAt                 2026-10-30T02:42:11.404Z
+sentAtMs               1793328131404
+confirmedState         false
+confirmedAt            2026-10-30T02:42:12.419Z
+latencyMs              1015
+
+127.0.0.1:6379> HGETALL device:irrigacao01:command:cmd-1793328132919
+requestId              cmd-1793328132919
+deviceId               irrigacao01
+action                 set
+target                 bomba
+value                  true
+topic                  irrigacao01/command
+status                 sem_confirmacao
+sentAt                 2026-10-30T02:42:12.919Z
+sentAtMs               1793328132919
+timeoutAt              2026-10-30T02:42:16.952Z
+
+127.0.0.1:6379> HGETALL device:irrigacao01:state   (campos do atuador)
+actuatorState          false
+actuator               bomba_simulada
+lastRequestId          cmd-1793328131404
+actuatorUpdatedAt      2026-10-30T02:42:12.419Z
+desiredState           true
+commandStatus          sem_confirmacao
+commandSentAt          2026-10-30T02:42:12.919Z
+lastConfirmedRequestId cmd-1793328131404
+commandConfirmedAt     2026-10-30T02:42:12.419Z
+pendingRequestId       cmd-1793328132919

@@ -1,12 +1,12 @@
 # Reservatório Hidropônico IoT
 
-Sistema IoT para **monitoramento do nível de um reservatório hidropônico** e **controle remoto de uma bomba d'água**, desenvolvido como projeto integrador da disciplina Internet das Coisas III.
+Sistema IoT para **monitoramento do nível de um reservatório hidropônico** e **controle remoto de uma bomba d'água**, desenvolvido como projeto integrador.
 
 ## Visão geral
 
-O projeto utiliza um ESP32 para ler o nível da água do reservatório e publicar telemetria por MQTT. O sistema também recebe comandos remotos para ligar ou desligar uma bomba d'água — ou um LED, durante a fase de simulação.
+Um ESP32 com sensor ultrassônico mede a distância até a superfície da água e publica telemetria por MQTT. O mesmo ESP32 recebe comandos para ligar ou desligar a bomba. Nesta fase, a bomba é simulada por LEDs.
 
-Os dados são processados por um gateway em Node.js, armazenados no Redis e disponibilizados por uma API HTTP/JSON. Uma interface web permite acompanhar o nível, consultar o histórico, verificar a disponibilidade do dispositivo e controlar o atuador.
+Um gateway em Node.js recebe as mensagens do broker, valida o conteúdo e grava estado atual, histórico e presença no Redis. A API HTTP/JSON e o painel web são as próximas etapas.
 
 ## Problema
 
@@ -27,21 +27,19 @@ Desenvolver uma solução IoT capaz de:
 ## Arquitetura
 
 ```text
-Sensor de nível
+Sensor ultrassônico
       ↓
     ESP32
       ↓ Wi-Fi / MQTT
- Broker MQTT
+ Broker MQTT (Aedes)
       ↓
 Gateway Node.js
       ↓
     Redis
       ↓
-API Node.js / Express
+API Node.js / Express   (planejado)
       ↓
- Sistema Web
-      ↓
-    Usuário
+ Sistema Web            (planejado)
 ```
 
 ### Fluxo de telemetria
@@ -59,7 +57,7 @@ Sistema Web → API → Gateway → Broker MQTT → ESP32 → Bomba
 ### Fluxo de confirmação
 
 ```text
-ESP32 → Broker MQTT → Gateway → Redis → API → Sistema Web
+ESP32 → Broker MQTT ({id}/state) → Gateway → Redis → API → Sistema Web
 ```
 
 ## Tecnologias
@@ -67,141 +65,122 @@ ESP32 → Broker MQTT → Gateway → Redis → API → Sistema Web
 | Camada | Tecnologia |
 |---|---|
 | Dispositivo | ESP32 |
-| Programação embarcada | Arduino Framework |
+| Programação embarcada | Arduino Framework (`PubSubClient`, `ArduinoJson`) |
 | Conectividade | Wi-Fi |
-| Mensageria | MQTT |
+| Mensageria | MQTT (broker Aedes em Node.js) |
 | Formato das mensagens | JSON |
-| Gateway | Node.js |
-| Persistência | Redis |
-| API | Node.js + Express |
-| Frontend | HTML, CSS e JavaScript |
+| Gateway | Node.js (`mqtt`) |
+| Persistência | Redis (`redis` / node-redis v5) |
+| API | Node.js + Express (planejado) |
+| Frontend | HTML, CSS e JavaScript (planejado) |
 | Versionamento | Git e GitHub |
 
-## Hardware previsto
+## Hardware
 
 - 1 ESP32;
-- 1 sensor de nível;
-- 1 bomba d'água de baixa tensão ou LED para simulação;
-- 1 módulo relé ou driver adequado, caso seja usada uma bomba real;
+- 1 sensor ultrassônico de distância (ECHO no GPIO 4, TRIG no GPIO 21), com faixa válida de 20 a 600 cm;
+- LED verde no GPIO 25, que acende quando a bomba está ligada;
+- LED vermelho no GPIO 33, que acende quando a bomba está desligada;
 - protoboard e cabos;
 - fonte de alimentação compatível.
 
-> Durante o desenvolvimento inicial, recomenda-se usar um LED para simular a bomba. A ligação de uma bomba real deve utilizar acionamento e alimentação adequados, sem conectar a carga diretamente ao ESP32.
+> Com uma bomba real, use um módulo relé ou um driver adequado e uma fonte separada. Nunca ligue a carga diretamente ao ESP32.
 
-## Funcionalidades planejadas
+## Situação das funcionalidades
 
-- [ ] conexão do ESP32 ao Wi-Fi;
-- [ ] reconexão automática ao Wi-Fi;
-- [ ] conexão ao broker MQTT;
-- [ ] publicação periódica do nível;
-- [ ] recepção de comandos MQTT;
-- [ ] acionamento da bomba ou LED;
-- [ ] confirmação da execução do comando;
+- [x] conexão do ESP32 ao Wi-Fi;
+- [x] reconexão automática ao Wi-Fi (a cada 10 s);
+- [x] conexão e reconexão ao broker MQTT (a cada 5 s), com Last Will;
+- [x] publicação periódica da telemetria (a cada 5 s);
+- [x] recepção de comandos MQTT;
+- [x] acionamento da bomba simulada (LEDs);
+- [x] confirmação da execução do comando (tópico `state`);
 - [x] gateway Node.js para validação das mensagens;
-- [x] persistência de estado atual no Redis;
+- [x] persistência do estado atual no Redis;
 - [x] persistência do histórico;
 - [x] registro de presença e último contato;
+- [x] envio de comandos pelo gateway (terminal do gateway);
+- [x] confirmação de comandos no Redis (`enviado` → `executado` / `sem_confirmacao`);
+- [ ] envio de comandos pela API;
 - [ ] API HTTP/JSON;
 - [ ] painel web;
-- [ ] indicador online/offline;
+- [ ] indicador online/offline no painel;
 - [ ] autenticação básica;
-- [ ] testes de integração e ponta a ponta.
+- [ ] conversão da distância em percentual de nível.
 
 ## Tópicos MQTT
 
-```text
-hidroponia/reservatorio01/telemetria
-hidroponia/reservatorio01/status
-hidroponia/reservatorio01/comando
-hidroponia/reservatorio01/confirmacao
-```
+O identificador do dispositivo é o primeiro nível do tópico. Os tópicos atuais do dispositivo `irrigacao01` são:
 
-### Telemetria
+| Tópico | Direção | Retido | Conteúdo |
+|---|---|---|---|
+| `irrigacao01/telemetry` | ESP32 → gateway | não | Leitura do sensor (JSON) |
+| `irrigacao01/command` | gateway/cliente → ESP32 | não | Comando para a bomba (JSON) |
+| `irrigacao01/state` | ESP32 → gateway | sim | Confirmação do estado da bomba (JSON) |
+| `irrigacao01/availability` | ESP32/broker → gateway | sim | `online` ou `offline` (texto; `offline` é o Last Will) |
 
-Tópico:
+O gateway assina `+/telemetry`, `+/state` e `+/availability`, ou seja, aceita qualquer dispositivo, e publica em `{id}/command`.
 
-```text
-hidroponia/reservatorio01/telemetria
-```
-
-Exemplo de mensagem:
+### Telemetria: `irrigacao01/telemetry`
 
 ```json
 {
-  "deviceId": "reservatorio01",
-  "nivelPercentual": 68,
-  "bombaLigada": false,
-  "timestamp": "2026-08-05T18:30:00Z"
+  "deviceId": "irrigacao01",
+  "sensor": "ultrassonico",
+  "valid": true,
+  "value": 42.3,
+  "unit": "cm",
+  "sequence": 128,
+  "uptimeMs": 640000,
+  "wifiRssi": -51,
+  "actuatorState": false
 }
 ```
 
-### Comando
+- `value` é a **distância em cm** entre o sensor e a água. Quanto maior a distância, mais baixo está o nível.
+- Leituras fora da faixa de 20 a 600 cm são enviadas com `"valid": false` e `"value": null`.
+- `sequence` aumenta a cada envio e ajuda a perceber mensagens perdidas.
 
-Tópico:
-
-```text
-hidroponia/reservatorio01/comando
-```
-
-Exemplo:
+### Comando: `irrigacao01/command`
 
 ```json
 {
-  "commandId": "cmd-1042",
-  "acao": "ligar_bomba"
+  "action": "set",
+  "target": "bomba",
+  "value": true,
+  "requestId": "cmd-1042"
 }
 ```
 
-Valores previstos para `acao`:
+O ESP32 aceita apenas `action = "set"` e `target = "bomba"`. Para desligar, envie `"value": false`.
 
-```text
-ligar_bomba
-desligar_bomba
-```
-
-### Confirmação
-
-Tópico:
-
-```text
-hidroponia/reservatorio01/confirmacao
-```
-
-Exemplo:
+### Confirmação: `irrigacao01/state`
 
 ```json
 {
-  "deviceId": "reservatorio01",
-  "commandId": "cmd-1042",
-  "executado": true,
-  "bombaLigada": true,
-  "timestamp": "2026-08-05T18:31:00Z"
+  "deviceId": "irrigacao01",
+  "actuator": "bomba_simulada",
+  "state": true,
+  "requestId": "cmd-1042"
 }
 ```
 
-### Status e presença
+O `requestId` repete o do comando, o que liga a confirmação ao pedido original.
 
-Tópico:
+### Presença: `irrigacao01/availability`
+
+Texto simples:
 
 ```text
-hidroponia/reservatorio01/status
+online    ← publicado pelo ESP32 ao conectar
+offline   ← publicado pelo broker (Last Will) se o ESP32 cair
 ```
 
-Exemplo:
+## Modelo de dados no Redis
 
-```json
-{
-  "deviceId": "reservatorio01",
-  "status": "online",
-  "timestamp": "2026-08-05T18:30:00Z"
-}
-```
+Implementado em `broker-mqtt/redis-store.js`. A documentação completa, com exemplos e evidências, está em [`docs/entrega5-redis.md`](docs/entrega5-redis.md).
 
-## Modelo de dados no Redis (Entrega 5)
-
-Implementado em `broker-mqtt/redis-store.js`. Documentação completa da estrutura de chaves, das operações e das evidências: [`docs/entrega5-redis.md`](docs/entrega5-redis.md).
-
-Padrão de chave: `device:{deviceId}:{tipo}`. O `deviceId` é obtido do tópico MQTT (`{deviceId}/telemetry`).
+As chaves seguem o padrão `device:{deviceId}:{tipo}`, e o `deviceId` vem do tópico MQTT.
 
 | Chave | Tipo | Conteúdo |
 |---|---|---|
@@ -210,36 +189,27 @@ Padrão de chave: `device:{deviceId}:{tipo}`. O `deviceId` é obtido do tópico 
 | `device:irrigacao01:history` | SORTED SET | Histórico de leituras (score = timestamp em ms), limitado às 1000 mais recentes |
 | `device:irrigacao01:presence` | HASH | Status online/offline, último contato e último tópico |
 | `device:irrigacao01:heartbeat` | STRING + TTL 30 s | Existe enquanto o dispositivo se comunica |
-| `device:irrigacao01:commands` | — | Reservada para comandos (próxima entrega) |
+| `device:irrigacao01:commands` | SORTED SET | Índice dos comandos enviados (score = envio em ms) |
+| `device:irrigacao01:command:{requestId}` | HASH | Ciclo de vida do comando: `enviado`, `executado`, `divergente` ou `sem_confirmacao` |
 
-Consulta rápida:
+`actuatorState` só é gravado com o que o dispositivo confirma. O valor pedido fica em `desiredState` e a situação do último comando em `commandStatus`. Detalhes em [`docs/entrega6-comandos.md`](docs/entrega6-comandos.md).
 
-```bash
-cd broker-mqtt
-npm run consulta -- irrigacao01              # estado + presença + histórico
-npm run consulta -- irrigacao01 historico 20
-npm run teste                                # teste ponta a ponta MQTT -> Redis
-```
+O dispositivo é considerado **online** quando `presence.status = online` **e** a chave `heartbeat` ainda existe.
 
 ## Endpoints planejados
 
 | Método | Endpoint | Descrição |
 |---|---|---|
-| GET | `/api/devices/reservatorio01/state` | Retorna o estado atual |
-| GET | `/api/devices/reservatorio01/history` | Retorna o histórico |
-| GET | `/api/devices/reservatorio01/presence` | Retorna presença e último contato |
-| POST | `/api/devices/reservatorio01/commands` | Envia comando para a bomba |
+| GET | `/api/devices/irrigacao01/state` | Retorna o estado atual |
+| GET | `/api/devices/irrigacao01/history` | Retorna o histórico |
+| GET | `/api/devices/irrigacao01/presence` | Retorna presença e último contato |
+| POST | `/api/devices/irrigacao01/commands` | Envia comando para a bomba |
 
-### Exemplo de envio de comando
-
-```http
-POST /api/devices/reservatorio01/commands
-Content-Type: application/json
-```
+Exemplo de corpo para `POST /api/devices/irrigacao01/commands`:
 
 ```json
 {
-  "acao": "ligar_bomba"
+  "value": true
 }
 ```
 
@@ -247,118 +217,150 @@ Content-Type: application/json
 
 ```text
 reservatorio-hidroponico-iot/
-├── esp32/
-│   └── reservatorio_iot/
-├── gateway/
-│   ├── src/
-│   ├── package.json
-│   └── .env.example
-├── web/
-│   ├── index.html
-│   ├── css/
-│   └── js/
+├── WifiMQQT/
+│   └── WifiMQQT.ino            # firmware do ESP32 (Wi-Fi + MQTT + sensor + bomba)
+├── testaresp/
+│   ├── testaresp.ino           # teste do Wi-Fi e do sensor (sem MQTT)
+│   └── Wifi.ino
+├── broker-mqtt/
+│   ├── broker.js               # broker MQTT (Aedes) na porta 1883
+│   ├── gateway.js              # gateway: valida mensagens e grava no Redis
+│   ├── redis-store.js          # chaves e operações do Redis
+│   ├── consulta.js             # consulta estado, histórico e presença
+│   ├── teste-persistencia.js   # teste ponta a ponta MQTT -> Redis
+│   ├── teste-comandos.js       # teste ponta a ponta comando -> confirmação -> Redis
+│   ├── publisher.js            # dispositivo simulado (sem ESP32)
+│   ├── cliente.js              # cliente para enviar comandos à bomba
+│   ├── docker-compose.yml      # Redis local
+│   ├── logs/                   # mensagens válidas, inválidas e falhas do Redis
+│   └── package.json
 ├── docs/
-│   ├── diagrama-arquitetura.png
-│   ├── topicos-mqtt.md
-│   └── plano-de-testes.md
-├── .gitignore
-├── .env.example
+│   ├── entrega5-redis.md       # estrutura de chaves e evidências da Entrega 5
+│   └── entrega6-comandos.md    # comandos, confirmação e evidências da Entrega 6
+├── EvidenciasEtapas/
+│   ├── Etapa3/                 # prints de broker, cliente e comandos
+│   ├── Etapa5/                 # saídas da persistência no Redis
+│   └── Etapa6/                 # comandos e confirmações (prints e relatório)
 └── README.md
 ```
 
-## Variáveis de ambiente
+## Configuração
 
-Crie um arquivo `.env` a partir do `.env.example`.
+### ESP32 (`WifiMQQT/WifiMQQT.ino`)
 
-```env
-MQTT_URL=mqtt://localhost:1883
-MQTT_USERNAME=
-MQTT_PASSWORD=
-REDIS_URL=redis://localhost:6379
-PORT=3000
-DEVICE_ID=reservatorio01
+Antes de gravar o firmware, ajuste:
+
+```cpp
+const char* ssid = "SUA_REDE";
+const char* senha = "SUA_SENHA";
+const char* MQTT_HOST = "IP_DO_COMPUTADOR_COM_O_BROKER";
 ```
 
-> O arquivo `.env` não deve ser enviado ao GitHub.
+### Gateway (variáveis de ambiente opcionais)
 
-## Execução prevista
+| Variável | Padrão |
+|---|---|
+| `MQTT_URL` | `mqtt://127.0.0.1:1883` |
+| `REDIS_URL` | `redis://127.0.0.1:6379` |
+| `HISTORY_MAX` | `1000` |
+| `PRESENCE_TTL_S` | `30` |
+| `DEVICE_ID` | `irrigacao01` (destino padrão dos comandos) |
+| `COMMAND_TIMEOUT_MS` | `10000` |
 
-### 1. Broker MQTT
+No PowerShell:
 
-Inicie ou configure o broker definido para o projeto.
+```powershell
+$env:REDIS_URL="redis://127.0.0.1:6379"; npm run gateway
+```
+
+## Execução
+
+Todos os comandos abaixo são executados dentro de `broker-mqtt`.
+
+### 1. Dependências
+
+```bash
+cd broker-mqtt
+npm install
+```
 
 ### 2. Redis
 
-Inicie uma instância local ou remota do Redis.
-
-### 3. Gateway e API
-
 ```bash
-cd gateway
-npm install
-npm run dev
+docker compose up -d
 ```
 
-### 4. ESP32
+Sem Docker, use o Redis no WSL (`sudo apt install redis-server && redis-server`) ou o Memurai.
 
-1. Abra o projeto na Arduino IDE ou no PlatformIO.
-2. Configure as credenciais de Wi-Fi e MQTT.
-3. Selecione a placa ESP32.
-4. Compile e envie o firmware.
-5. Abra o monitor serial para acompanhar a conexão.
+### 3. Broker MQTT
 
-### 5. Sistema web
+```bash
+npm run broker
+```
 
-Abra a aplicação web pelo servidor configurado no backend ou por um servidor local.
+### 4. Gateway
+
+Em outro terminal:
+
+```bash
+npm run gateway
+```
+
+### 5. Dispositivo
+
+Ligue o ESP32 com o `WifiMQQT.ino` gravado (Arduino IDE, placa ESP32, monitor serial em 115200). Sem a placa, use o simulador:
+
+```bash
+npm run publisher
+```
+
+Comandos do simulador: `send`, `auto`, `on`, `off`, `invalid`, `jsonbad`, `cair`.
+
+### 6. Comandos para a bomba
+
+No terminal do gateway, digite `on`, `off` ou `estado` (opcionalmente seguido do `deviceId`). O gateway publica em `{id}/command`, espera a confirmação em `{id}/state` e atualiza o Redis. O prazo de confirmação é `COMMAND_TIMEOUT_MS` (padrão 10 s).
+
+### 7. Consulta e teste
+
+```bash
+npm run consulta -- irrigacao01              # estado + presença + histórico
+npm run consulta -- irrigacao01 historico 20 # últimas 20 leituras
+npm run consulta -- irrigacao01 periodo 10   # últimos 10 minutos
+npm run consulta -- irrigacao01 comandos 5   # últimos comandos e status
+npm run teste                                # teste ponta a ponta MQTT -> Redis
+npm run teste-comandos                       # teste comando -> confirmação -> Redis
+```
 
 ## Etapas de desenvolvimento
 
-### Etapa 1 — ESP32, Wi-Fi e MQTT
+| Etapa | Conteúdo | Situação |
+|---|---|---|
+| Entrega 3 | ESP32, Wi-Fi, broker MQTT, telemetria e comandos | concluída |
+| Entrega 4 | Gateway Node.js: assinatura, validação e logs | concluída |
+| Entrega 5 | Persistência no Redis: estado, histórico e presença | concluída |
+| Entrega 6 | Comandos pelo gateway e confirmação no Redis | concluída |
+| Próximas | API HTTP/JSON, painel web e testes finais | pendente |
 
-- definir o sensor e o atuador;
-- conectar o ESP32 ao Wi-Fi;
-- implementar reconexão;
-- publicar telemetria;
-- receber comandos;
-- acionar a bomba ou LED.
+## Plano de testes
 
-### Etapa 2 — Gateway e Redis
-
-- conectar o Node.js ao broker;
-- assinar os tópicos;
-- validar mensagens JSON;
-- identificar o dispositivo;
-- armazenar estado, histórico e presença;
-- enviar comandos;
-- processar confirmações.
-
-### Etapa 3 — API, web e testes
-
-- criar endpoints HTTP/JSON;
-- exibir nível atual;
-- exibir histórico;
-- mostrar online/offline;
-- controlar a bomba;
-- tratar erros;
-- executar testes ponta a ponta;
-- finalizar a documentação.
-
-## Plano inicial de testes
-
-| Teste | Resultado esperado |
-|---|---|
-| ESP32 conecta ao Wi-Fi | Endereço IP exibido no monitor serial |
-| Wi-Fi é interrompido | ESP32 tenta reconectar automaticamente |
-| Telemetria é publicada | Mensagem JSON recebida no tópico correto |
-| JSON inválido é enviado | Gateway rejeita e registra o erro |
-| Comando de ligar é enviado | Atuador liga |
-| Comando de desligar é enviado | Atuador desliga |
-| Comando é executado | Confirmação contém o mesmo `commandId` |
-| Telemetria é recebida | Estado atual é atualizado no Redis |
-| Novas leituras chegam | Histórico mantém registros anteriores |
-| Dispositivo para de comunicar | Interface mostra status offline |
-| API é consultada | Resposta HTTP contém dados válidos |
-| Redis fica indisponível | Gateway registra e trata a falha |
+| Teste | Resultado esperado | Situação |
+|---|---|---|
+| ESP32 conecta ao Wi-Fi | Endereço IP exibido no monitor serial | ok |
+| Wi-Fi é interrompido | ESP32 tenta reconectar automaticamente | implementado, falta evidência |
+| Telemetria é publicada | Mensagem JSON recebida no tópico correto | ok |
+| JSON inválido é enviado | Gateway rejeita e registra o erro | ok |
+| Comando de ligar é enviado | Atuador liga | ok |
+| Comando de desligar é enviado | Atuador desliga | ok |
+| Comando é executado | Confirmação contém o mesmo `requestId` | ok |
+| Gateway envia comando | Redis marca `enviado` e mantém `actuatorState` | ok |
+| ESP32 confirma | Redis marca `executado` e atualiza `actuatorState` | ok |
+| Dispositivo não confirma | Redis marca `sem_confirmacao` e não altera `actuatorState` | ok |
+| Telemetria é recebida | Estado atual é atualizado no Redis | ok |
+| Novas leituras chegam | Histórico mantém registros anteriores | ok |
+| Dispositivo cai | Last Will marca o dispositivo como offline no Redis | ok |
+| Redis fica indisponível | Gateway registra a falha e se reconecta | ok |
+| Dispositivo para de comunicar | Interface mostra status offline | pendente (painel) |
+| API é consultada | Resposta HTTP contém dados válidos | pendente (API) |
 
 ## Segurança
 
@@ -370,14 +372,16 @@ Abra a aplicação web pelo servidor configurado no backend ou por um servidor l
 - não publicar senhas ou tokens no GitHub;
 - utilizar autenticação no broker quando disponível.
 
-## Limitações iniciais
+> Ponto em aberto: hoje as credenciais de Wi-Fi e MQTT do ESP32 estão no próprio `.ino`.
+
+## Limitações atuais
 
 - apenas um reservatório;
 - apenas um sensor principal;
+- nível informado como distância (cm), ainda sem conversão para percentual;
 - controle simples de ligar e desligar;
-- frontend sem recursos avançados;
-- automação baseada inicialmente em regras simples;
-- calibração do nível dependente do sensor escolhido.
+- broker sem autenticação;
+- automação baseada inicialmente em regras simples.
 
 ## Trabalhos futuros
 
@@ -392,8 +396,8 @@ Abra a aplicação web pelo servidor configurado no backend ou por um servidor l
 
 ## Autor
 
-**Nome:** Caíque Augusto
+**Nome:** Caíque Augusto  
 **Curso/Turma:** Sistemas de Informação  
 **Disciplina:** Tópicos Avançados em Robótica  
-**Instituição:** IFMG
-**Professor:** Charles Garrocho  
+**Instituição:** IFMG  
+**Professor:** Charles Garrocho

@@ -16,6 +16,14 @@ const TOPIC_AVAILABILITY =
 const TOPIC_STATE =
   `${DEVICE_ID}/state`;
 
+const TOPIC_COMMAND =
+  `${DEVICE_ID}/command`;
+
+// Tempo simulado de acionamento da bomba antes da
+// confirmação (permite observar o estado "enviado").
+const ACTUATOR_DELAY_MS =
+  Number(process.env.ACTUATOR_DELAY_MS || 1000);
+
 const client =
   mqtt.connect(BROKER, {
     clientId:
@@ -76,6 +84,14 @@ client.on("connect", () => {
     `Disponibilidade: online (${TOPIC_AVAILABILITY})`
   );
 
+  // Igual ao ESP32: recebe comandos do gateway e
+  // publica o estado inicial da bomba
+  client.subscribe(TOPIC_COMMAND, { qos: 1 }, () => {
+    console.log(`Assinado: ${TOPIC_COMMAND}`);
+
+    publicarEstadoBomba(bombaLigada, "startup");
+  });
+
   console.log();
 
   console.log(
@@ -107,6 +123,57 @@ client.on("connect", () => {
   );
 
   console.log();
+});
+
+// ------------------------------------------------------
+// COMANDO RECEBIDO -> aciona a bomba -> confirma
+// (mesma lógica do onMqttMessage do WifiMQQT.ino)
+// ------------------------------------------------------
+
+client.on("message", (topic, payload) => {
+
+  if (topic !== TOPIC_COMMAND) {
+    return;
+  }
+
+  console.log();
+  console.log(">>> COMANDO MQTT RECEBIDO <<<");
+  console.log(`Tópico: ${topic}`);
+  console.log(`Payload: ${payload.toString()}`);
+
+  let comando;
+
+  try {
+    comando = JSON.parse(payload.toString());
+  } catch {
+    console.log("JSON inválido: comando ignorado.");
+    return;
+  }
+
+  if (comando.action !== "set" || comando.target !== "bomba") {
+    console.log("Comando rejeitado: action/target inválido.");
+    return;
+  }
+
+  if (typeof comando.value !== "boolean") {
+    console.log("Comando rejeitado: value deve ser boolean.");
+    return;
+  }
+
+  setTimeout(() => {
+
+    bombaLigada = comando.value;
+
+    console.log(
+      `Bomba simulada: ${bombaLigada ? "LIGADA" : "DESLIGADA"} (após ${ACTUATOR_DELAY_MS} ms)`
+    );
+
+    publicarEstadoBomba(
+      bombaLigada,
+      comando.requestId || "sem-id"
+    );
+
+  }, ACTUATOR_DELAY_MS);
 });
 
 rl.on("line", (entrada) => {
@@ -224,7 +291,10 @@ function alternarAutomatico() {
   console.log("Envio automático ligado (5 s).");
 }
 
-function publicarEstadoBomba(estado) {
+function publicarEstadoBomba(
+  estado,
+  requestId = `manual-${Date.now()}`
+) {
 
   bombaLigada = estado;
 
@@ -232,7 +302,7 @@ function publicarEstadoBomba(estado) {
     deviceId: DEVICE_ID,
     actuator: "bomba_simulada",
     state: estado,
-    requestId: `manual-${Date.now()}`
+    requestId
   };
 
   client.publish(
@@ -241,7 +311,7 @@ function publicarEstadoBomba(estado) {
     { qos: 1, retain: true },
     () => {
       console.log(
-        `Estado publicado em ${TOPIC_STATE}: bomba ${estado ? "LIGADA" : "DESLIGADA"}`
+        `Estado publicado em ${TOPIC_STATE}: ${JSON.stringify(mensagem)}`
       );
     }
   );

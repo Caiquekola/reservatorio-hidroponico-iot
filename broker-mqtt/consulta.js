@@ -8,6 +8,7 @@
 //   node consulta.js irrigacao01 historico 20
 //   node consulta.js irrigacao01 periodo 10   (últimos 10 minutos)
 //   node consulta.js irrigacao01 presenca
+//   node consulta.js irrigacao01 comandos 10
 // ======================================================
 
 import {
@@ -19,7 +20,8 @@ import {
   consultarHistorico,
   consultarHistoricoPeriodo,
   contarHistorico,
-  consultarPresenca
+  consultarPresenca,
+  consultarComandos
 } from "./redis-store.js";
 
 const [deviceId, acao = "tudo", parametro] =
@@ -59,6 +61,10 @@ try {
 
     if (acao === "historico" || acao === "tudo") {
       await mostrarHistorico(deviceId, Number(parametro || 10));
+    }
+
+    if (acao === "comandos" || acao === "tudo") {
+      await mostrarComandos(deviceId, Number(parametro || 10));
     }
 
     if (acao === "periodo") {
@@ -131,6 +137,29 @@ async function mostrarPeriodo(id, minutos) {
     await consultarHistoricoPeriodo(redis, id, inicio, fim);
 
   imprimirTabela(leituras);
+}
+
+async function mostrarComandos(id, limite) {
+
+  titulo(`COMANDOS (ZRANGE ${KEYS.commands(id)} 0 ${limite - 1} REV + HGETALL ${KEYS.command(id, "{requestId}")})`);
+
+  const comandos = await consultarComandos(redis, id, limite);
+
+  if (comandos.length === 0) {
+    console.log("Nenhum comando registrado.");
+    return;
+  }
+
+  console.table(
+    comandos.map((c) => ({
+      requestId: c.requestId,
+      pedido: c.value ? "ON" : "OFF",
+      status: c.status,
+      confirmado: c.confirmedState === undefined ? "-" : (c.confirmedState ? "ON" : "OFF"),
+      enviadoEm: c.sentAt,
+      latenciaMs: c.latencyMs ?? "-"
+    }))
+  );
 }
 
 function imprimirTabela(leituras) {

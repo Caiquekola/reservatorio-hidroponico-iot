@@ -329,11 +329,25 @@ void onMqttMessage(
 
 
   // ----------------------------------------------------
-  // PEGA NOVO ESTADO
+  // VALIDA E PEGA NOVO ESTADO
   // ----------------------------------------------------
 
+  // Sem esta checagem, um comando sem "value"
+  // desligaria a bomba por engano.
+  if (!comando["value"].is<bool>()) {
+
+    Serial.println(
+      "Comando rejeitado: value deve ser boolean."
+    );
+
+    return;
+  }
+
   bool novoEstado =
-    comando["value"] | false;
+    comando["value"].as<bool>();
+
+  Serial.print("requestId: ");
+  Serial.println(requestId);
 
 
   // ----------------------------------------------------
@@ -365,6 +379,9 @@ void onMqttMessage(
   // ----------------------------------------------------
   // CONFIRMA ESTADO
   // ----------------------------------------------------
+  // Publicado só depois do digitalWrite: o gateway usa
+  // esta mensagem (com o mesmo requestId) para marcar o
+  // comando como executado no Redis.
 
   publicarEstadoAtuador(
     bombaLigada,

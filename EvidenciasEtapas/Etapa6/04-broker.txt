@@ -1,0 +1,52 @@
+# Saída do broker Aedes (node broker.js) durante o teste
+
+Cliente conectado: publisher-irrigacao01
+
+Mensagem recebida:
+Cliente: publisher-irrigacao01
+Topico: irrigacao01/availability
+Payload: online
+Cliente publisher-irrigacao01 assinou:
+  irrigacao01/command
+
+Mensagem recebida:
+Cliente: publisher-irrigacao01
+Topico: irrigacao01/state
+Payload: {"deviceId":"irrigacao01","actuator":"bomba_simulada","state":false,"requestId":"startup"}
+Cliente conectado: gateway-node-iot3
+Cliente gateway-node-iot3 assinou:
+  +/telemetry
+  +/state
+  +/availability
+
+Mensagem recebida:
+Cliente: gateway-node-iot3
+Topico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":true,"requestId":"cmd-1793328130117"}
+
+Mensagem recebida:
+Cliente: publisher-irrigacao01
+Topico: irrigacao01/state
+Payload: {"deviceId":"irrigacao01","actuator":"bomba_simulada","state":true,"requestId":"cmd-1793328130117"}
+
+Mensagem recebida:
+Cliente: gateway-node-iot3
+Topico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":false,"requestId":"cmd-1793328131404"}
+
+Mensagem recebida:
+Cliente: publisher-irrigacao01
+Topico: irrigacao01/state
+Payload: {"deviceId":"irrigacao01","actuator":"bomba_simulada","state":false,"requestId":"cmd-1793328131404"}
+Cliente desconectado: publisher-irrigacao01
+
+Mensagem recebida:
+Cliente: publisher-irrigacao01
+Topico: irrigacao01/availability
+Payload: offline
+
+Mensagem recebida:
+Cliente: gateway-node-iot3
+Topico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":true,"requestId":"cmd-1793328132919"}
+Cliente desconectado: gateway-node-iot3

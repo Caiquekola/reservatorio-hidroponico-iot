@@ -1,0 +1,27 @@
+# npm run consulta -- irrigacao01 estado
+
+========================================
+ ESTADO ATUAL (HGETALL device:irrigacao01:state)
+========================================
+{
+  "deviceId": "irrigacao01",
+  "sensor": "ultrassonico",
+  "valid": true,
+  "value": 27.8,
+  "unit": "cm",
+  "sequence": 28064,
+  "uptimeMs": 140000,
+  "wifiRssi": -54,
+  "actuatorState": false,
+  "updatedAt": "2026-10-30T02:41:01.144Z",
+  "topic": "irrigacao01/telemetry",
+  "actuator": "bomba_simulada",
+  "lastRequestId": "cmd-1793328131404",
+  "actuatorUpdatedAt": "2026-10-30T02:42:12.419Z",
+  "desiredState": true,
+  "commandStatus": "sem_confirmacao",
+  "commandSentAt": "2026-10-30T02:42:12.919Z",
+  "lastConfirmedRequestId": "cmd-1793328131404",
+  "commandConfirmedAt": "2026-10-30T02:42:12.419Z",
+  "pendingRequestId": "cmd-1793328132919"
+}

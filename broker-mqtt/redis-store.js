@@ -46,7 +46,30 @@ export const KEYS = {
 
   // STRING com TTL: existe enquanto o dispositivo
   // estiver se comunicando ("batimento")
-  heartbeat: (id) => `device:${id}:heartbeat`
+  heartbeat: (id) => `device:${id}:heartbeat`,
+
+  // SORTED SET (score = envio em ms) com os requestIds
+  // dos comandos enviados ao dispositivo
+  commands: (id) => `device:${id}:commands`,
+
+  // HASH com o ciclo de vida de um comando
+  command: (id, requestId) => `device:${id}:command:${requestId}`
+};
+
+// Quantidade máxima de comandos mantidos por dispositivo
+export const COMMANDS_MAX =
+  Number(process.env.COMMANDS_MAX || 200);
+
+// Ciclo de vida de um comando:
+//   enviado         -> publicado pelo gateway, sem confirmação
+//   executado       -> ESP32 confirmou o estado pedido
+//   divergente      -> ESP32 confirmou, mas com outro estado
+//   sem_confirmacao -> prazo esgotado sem confirmação
+export const STATUS_COMANDO = {
+  enviado: "enviado",
+  executado: "executado",
+  divergente: "divergente",
+  semConfirmacao: "sem_confirmacao"
 };
 
 
@@ -203,13 +226,80 @@ export async function salvarTelemetria(client, { topic, deviceId, mensagem, rece
   await multi.exec();
 }
 
-// Confirmação de estado do atuador (tópico {id}/state)
-export async function salvarEstadoAtuador(client, { topic, deviceId, mensagem, receivedAt = new Date() }) {
+// Comando publicado pelo gateway em {id}/command.
+// Grava o comando como "enviado" e registra no estado
+// o valor DESEJADO, sem alterar actuatorState, que só
+// muda quando o dispositivo confirma.
+export async function registrarComandoEnviado(client, { deviceId, comando, topic, sentAt = new Date() }) {
 
   const multi = client.multi();
 
   multi.sAdd(KEYS.devices(), deviceId);
 
+  multi.hSet(KEYS.command(deviceId, comando.requestId), paraHash({
+    requestId: comando.requestId,
+    deviceId,
+    action: comando.action,
+    target: comando.target,
+    value: comando.value,
+    topic,
+    status: STATUS_COMANDO.enviado,
+    sentAt: sentAt.toISOString(),
+    sentAtMs: sentAt.getTime()
+  }));
+
+  multi.zAdd(KEYS.commands(deviceId), {
+    score: sentAt.getTime(),
+    value: comando.requestId
+  });
+
+  multi.zRemRangeByRank(
+    KEYS.commands(deviceId),
+    0,
+    -(COMMANDS_MAX + 1)
+  );
+
+  multi.hSet(KEYS.state(deviceId), paraHash({
+    deviceId,
+    desiredState: comando.value,
+    pendingRequestId: comando.requestId,
+    commandStatus: STATUS_COMANDO.enviado,
+    commandSentAt: sentAt.toISOString()
+  }));
+
+  await multi.exec();
+}
+
+// Confirmação de estado do atuador (tópico {id}/state).
+// Se o requestId corresponder a um comando enviado pelo
+// gateway, o comando passa para "executado" (ou
+// "divergente"). Devolve o resultado da correlação.
+export async function salvarEstadoAtuador(client, { topic, deviceId, mensagem, receivedAt = new Date() }) {
+
+  const chaveComando =
+    KEYS.command(deviceId, mensagem.requestId);
+
+  const comando =
+    converterHash(await client.hGetAll(chaveComando));
+
+  const correlacionado =
+    comando.requestId === mensagem.requestId;
+
+  // Confirmação retida reentregue (ex.: gateway
+  // reiniciado) não deve reprocessar o comando.
+  const jaConfirmado =
+    correlacionado &&
+    comando.status !== STATUS_COMANDO.enviado &&
+    comando.status !== STATUS_COMANDO.semConfirmacao;
+
+  let status = null;
+  let latenciaMs = null;
+
+  const multi = client.multi();
+
+  multi.sAdd(KEYS.devices(), deviceId);
+
+  // Estado confirmado: vem sempre do dispositivo
   multi.hSet(KEYS.state(deviceId), paraHash({
     deviceId,
     actuator: mensagem.actuator,
@@ -218,9 +308,79 @@ export async function salvarEstadoAtuador(client, { topic, deviceId, mensagem, r
     actuatorUpdatedAt: receivedAt.toISOString()
   }));
 
+  if (correlacionado && !jaConfirmado) {
+
+    status =
+      mensagem.state === comando.value
+        ? STATUS_COMANDO.executado
+        : STATUS_COMANDO.divergente;
+
+    latenciaMs =
+      receivedAt.getTime() - comando.sentAtMs;
+
+    multi.hSet(chaveComando, paraHash({
+      status,
+      confirmedState: mensagem.state,
+      confirmedAt: receivedAt.toISOString(),
+      latencyMs: latenciaMs
+    }));
+
+    multi.hSet(KEYS.state(deviceId), paraHash({
+      commandStatus: status,
+      lastConfirmedRequestId: mensagem.requestId,
+      commandConfirmedAt: receivedAt.toISOString()
+    }));
+
+    multi.hDel(KEYS.state(deviceId), "pendingRequestId");
+  }
+
   registrarContato(multi, deviceId, receivedAt, topic);
 
   await multi.exec();
+
+  return {
+    correlacionado,
+    jaConfirmado,
+    status,
+    latenciaMs,
+    valorPedido: correlacionado ? comando.value : null
+  };
+}
+
+// Prazo de confirmação esgotado: só altera o comando se
+// ele ainda estiver "enviado". Devolve true se marcou.
+export async function marcarSemConfirmacao(client, { deviceId, requestId, at = new Date() }) {
+
+  const chaveComando =
+    KEYS.command(deviceId, requestId);
+
+  const status =
+    await client.hGet(chaveComando, "status");
+
+  if (status !== STATUS_COMANDO.enviado) {
+    return false;
+  }
+
+  const multi = client.multi();
+
+  multi.hSet(chaveComando, {
+    status: STATUS_COMANDO.semConfirmacao,
+    timeoutAt: at.toISOString()
+  });
+
+  // Só mexe no estado se ainda for o comando pendente
+  const pendente =
+    await client.hGet(KEYS.state(deviceId), "pendingRequestId");
+
+  if (pendente === requestId) {
+    multi.hSet(KEYS.state(deviceId), {
+      commandStatus: STATUS_COMANDO.semConfirmacao
+    });
+  }
+
+  await multi.exec();
+
+  return true;
 }
 
 // Disponibilidade (tópico {id}/availability):
@@ -327,6 +487,34 @@ export async function consultarHistoricoPeriodo(client, deviceId, inicio, fim = 
   );
 
   return itens.map((item) => JSON.parse(item));
+}
+
+export async function consultarComando(client, deviceId, requestId) {
+
+  const hash = await client.hGetAll(KEYS.command(deviceId, requestId));
+
+  if (Object.keys(hash).length === 0) {
+    return null;
+  }
+
+  return converterHash(hash);
+}
+
+// Últimos N comandos (mais recentes primeiro)
+export async function consultarComandos(client, deviceId, limite = 10) {
+
+  const ids = await client.zRange(
+    KEYS.commands(deviceId),
+    0,
+    limite - 1,
+    { REV: true }
+  );
+
+  const comandos = await Promise.all(
+    ids.map((id) => consultarComando(client, deviceId, id))
+  );
+
+  return comandos.filter(Boolean);
 }
 
 export async function contarHistorico(client, deviceId) {

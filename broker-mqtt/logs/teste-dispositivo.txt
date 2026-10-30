@@ -1,0 +1,30 @@
+========================================
+ DISPOSITIVO MQTT CONECTADO
+========================================
+Device ID: irrigacao01
+Tópico: irrigacao01/telemetry
+Disponibilidade: online (irrigacao01/availability)
+
+Comandos:
+send -> enviar telemetria
+invalid -> enviar telemetria inválida
+jsonbad -> enviar JSON malformado
+auto -> liga/desliga envio automático a cada 5 s
+on / off -> publica estado da bomba (tópico state)
+cair -> derruba a conexão (dispara o Last Will)
+
+Assinado: irrigacao01/command
+Estado publicado em irrigacao01/state: {"deviceId":"irrigacao01","actuator":"bomba_simulada","state":false,"requestId":"startup"}
+
+>>> COMANDO MQTT RECEBIDO <<<
+Tópico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":true,"requestId":"cmd-1793328130117"}
+Bomba simulada: LIGADA (após 1000 ms)
+Estado publicado em irrigacao01/state: {"deviceId":"irrigacao01","actuator":"bomba_simulada","state":true,"requestId":"cmd-1793328130117"}
+
+>>> COMANDO MQTT RECEBIDO <<<
+Tópico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":false,"requestId":"cmd-1793328131404"}
+Bomba simulada: DESLIGADA (após 1000 ms)
+Estado publicado em irrigacao01/state: {"deviceId":"irrigacao01","actuator":"bomba_simulada","state":false,"requestId":"cmd-1793328131404"}
+Conexão derrubada. O broker deve publicar o Last Will (offline).

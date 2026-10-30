@@ -9,7 +9,8 @@
     "gateway": "node gateway.js",
     "publisher": "node publisher.js",
     "consulta": "node consulta.js",
-    "teste": "node teste-persistencia.js"
+    "teste": "node teste-persistencia.js",
+    "teste-comandos": "node teste-comandos.js"
   },
   "keywords": [],
   "author": "",

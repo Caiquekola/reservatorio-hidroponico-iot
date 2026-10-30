@@ -1,6 +1,7 @@
 import mqtt from "mqtt";
 import fs from "node:fs";
 import path from "node:path";
+import readline from "node:readline";
 
 import {
   REDIS_URL,
@@ -8,6 +9,10 @@ import {
   salvarTelemetria,
   salvarEstadoAtuador,
   salvarDisponibilidade,
+  registrarComandoEnviado,
+  marcarSemConfirmacao,
+  consultarEstado,
+  STATUS_COMANDO,
   fecharRedis
 } from "./redis-store.js";
 
@@ -15,6 +20,17 @@ const BROKER =
   process.env.MQTT_URL || "mqtt://127.0.0.1:1883";
 
 const CLIENT_ID = "gateway-node-iot3";
+
+// Dispositivo usado quando o comando não informa um
+const DEVICE_ID_PADRAO =
+  process.env.DEVICE_ID || "irrigacao01";
+
+// Prazo para o dispositivo confirmar um comando
+const COMMAND_TIMEOUT_MS =
+  Number(process.env.COMMAND_TIMEOUT_MS || 10000);
+
+// requestId -> timer do prazo de confirmação
+const comandosPendentes = new Map();
 
 // Tópicos assinados ("+" = qualquer deviceId)
 const TOPIC_TELEMETRY = "+/telemetry";
@@ -97,6 +113,13 @@ client.on("connect", () => {
       console.log(
         "Aguardando mensagens..."
       );
+
+      console.log();
+      console.log("Comandos do gateway (digite e tecle Enter):");
+      console.log("  on  [deviceId]    -> ligar a bomba");
+      console.log("  off [deviceId]    -> desligar a bomba");
+      console.log("  estado [deviceId] -> estado salvo no Redis");
+      console.log(`  (deviceId padrão: ${DEVICE_ID_PADRAO})`);
     }
   );
 });
@@ -229,21 +252,216 @@ client.on("message", (topic, payload, packet) => {
 
   } else {
 
-    persistir(
-      "estado do atuador",
-      () => salvarEstadoAtuador(redis, {
-        topic,
-        deviceId: deviceIdTopico,
-        mensagem
-      }),
-      [
-        `HSET  device:${deviceIdTopico}:state (atuador)`,
-        `HSET  device:${deviceIdTopico}:presence`,
-        `SETEX device:${deviceIdTopico}:heartbeat`
-      ]
+    tratarConfirmacao(
+      topic,
+      deviceIdTopico,
+      mensagem,
+      packet.retain
     );
   }
 });
+
+
+// ======================================================
+// ENVIO DE COMANDOS (gateway -> {id}/command)
+// ------------------------------------------------------
+// O comando é publicado com QoS 1 e gravado no Redis
+// como "enviado". O estado da bomba (actuatorState) só
+// muda quando o ESP32 confirma em {id}/state.
+// ======================================================
+
+const entrada = readline.createInterface({
+  input: process.stdin
+});
+
+entrada.on("line", async (linha) => {
+
+  const [acao = "", deviceId = DEVICE_ID_PADRAO] =
+    linha.trim().split(/\s+/);
+
+  const comando = acao.toLowerCase();
+
+  if (comando === "") {
+    return;
+  }
+
+  if (comando === "on" || comando === "off") {
+    await enviarComando(deviceId, comando === "on");
+  } else if (comando === "estado") {
+    await mostrarEstado(deviceId);
+  } else {
+    console.log("Use: on [deviceId], off [deviceId] ou estado [deviceId]");
+  }
+});
+
+async function enviarComando(deviceId, valor) {
+
+  if (!client.connected) {
+    console.error("!!! Broker MQTT indisponível: comando não enviado.");
+    return;
+  }
+
+  const topico = `${deviceId}/command`;
+
+  const enviadoEm = new Date();
+
+  const comando = {
+    action: "set",
+    target: "bomba",
+    value: valor,
+    requestId: `cmd-${enviadoEm.getTime()}`
+  };
+
+  // Grava antes de publicar: a confirmação do ESP32
+  // pode chegar antes do fim da escrita no Redis.
+  await persistir(
+    "comando enviado",
+    () => registrarComandoEnviado(redis, {
+      deviceId,
+      comando,
+      topic: topico,
+      sentAt: enviadoEm
+    }),
+    [
+      `HSET  device:${deviceId}:command:${comando.requestId} status=${STATUS_COMANDO.enviado}`,
+      `ZADD  device:${deviceId}:commands`,
+      `HSET  device:${deviceId}:state desiredState=${valor} commandStatus=${STATUS_COMANDO.enviado}`
+    ]
+  );
+
+  const timer = setTimeout(
+    () => tratarSemConfirmacao(deviceId, comando.requestId),
+    COMMAND_TIMEOUT_MS
+  );
+
+  comandosPendentes.set(comando.requestId, timer);
+
+  try {
+
+    await client.publishAsync(
+      topico,
+      JSON.stringify(comando),
+      { qos: 1 }
+    );
+
+  } catch (error) {
+
+    console.error(`!!! Falha ao publicar comando: ${error.message}`);
+    return;
+  }
+
+  console.log();
+  console.log("========================================");
+  console.log(" COMANDO PUBLICADO PELO GATEWAY");
+  console.log("========================================");
+  console.log(`Tópico: ${topico}`);
+  console.log(`Payload: ${JSON.stringify(comando)}`);
+  console.log(
+    `Bomba: ${valor ? "LIGAR" : "DESLIGAR"} | aguardando confirmação (${COMMAND_TIMEOUT_MS / 1000} s)`
+  );
+}
+
+async function tratarSemConfirmacao(deviceId, requestId) {
+
+  comandosPendentes.delete(requestId);
+
+  console.log();
+  console.log(">>> COMANDO SEM CONFIRMAÇÃO <<<");
+  console.log(`Device ID: ${deviceId}`);
+  console.log(`requestId: ${requestId}`);
+  console.log(
+    `Nenhuma confirmação em ${COMMAND_TIMEOUT_MS / 1000} s: estado da bomba NÃO alterado.`
+  );
+
+  await persistir(
+    "prazo do comando",
+    () => marcarSemConfirmacao(redis, { deviceId, requestId }),
+    [
+      `HSET  device:${deviceId}:command:${requestId} status=${STATUS_COMANDO.semConfirmacao}`
+    ]
+  );
+}
+
+// Confirmação publicada pelo ESP32 após acionar a bomba
+async function tratarConfirmacao(
+  topic,
+  deviceId,
+  mensagem,
+  retained
+) {
+
+  const timer =
+    comandosPendentes.get(mensagem.requestId);
+
+  if (timer) {
+    clearTimeout(timer);
+    comandosPendentes.delete(mensagem.requestId);
+  }
+
+  const resultado = await persistir(
+    "estado do atuador",
+    () => salvarEstadoAtuador(redis, {
+      topic,
+      deviceId,
+      mensagem
+    }),
+    [
+      `HSET  device:${deviceId}:state actuatorState=${mensagem.state}`,
+      `HSET  device:${deviceId}:presence`,
+      `SETEX device:${deviceId}:heartbeat`
+    ]
+  );
+
+  if (!resultado) {
+    return;
+  }
+
+  console.log();
+
+  if (resultado.jaConfirmado) {
+
+    console.log(
+      `Confirmação ${mensagem.requestId} já processada` +
+      (retained ? " (mensagem retida)" : "") +
+      ": comando não alterado."
+    );
+
+  } else if (resultado.correlacionado) {
+
+    console.log(">>> CONFIRMAÇÃO DE COMANDO <<<");
+    console.log(`requestId: ${mensagem.requestId}`);
+    console.log(
+      `Pedido: ${resultado.valorPedido ? "LIGAR" : "DESLIGAR"} | confirmado: ${mensagem.state ? "LIGADA" : "DESLIGADA"}`
+    );
+    console.log(
+      `Status: ${resultado.status.toUpperCase()} | latência: ${resultado.latenciaMs} ms`
+    );
+    console.log(`  HSET  device:${deviceId}:command:${mensagem.requestId} status=${resultado.status}`);
+    console.log(`  HSET  device:${deviceId}:state commandStatus=${resultado.status}`);
+
+  } else {
+
+    console.log(
+      `Estado informado pelo dispositivo (requestId ${mensagem.requestId}` +
+      (retained ? ", mensagem retida" : "") +
+      "): não corresponde a comando do gateway."
+    );
+  }
+}
+
+async function mostrarEstado(deviceId) {
+
+  if (!redis.isReady) {
+    console.error("!!! Redis indisponível.");
+    return;
+  }
+
+  const estado = await consultarEstado(redis, deviceId);
+
+  console.log();
+  console.log(`HGETALL device:${deviceId}:state`);
+  console.log(JSON.stringify(estado, null, 2));
+}
 
 
 // ======================================================
@@ -394,6 +612,16 @@ function validarEstado(
     );
   }
 
+  if (
+    typeof mensagem.requestId !== "string" ||
+    mensagem.requestId.trim() === ""
+  ) {
+
+    erros.push(
+      "Campo requestId ausente ou inválido."
+    );
+  }
+
   return erros;
 }
 
@@ -509,12 +737,12 @@ async function persistir(
       "Redis indisponível no momento."
     );
 
-    return;
+    return null;
   }
 
   try {
 
-    await operacao();
+    const resultado = await operacao();
 
     console.log(
       `Persistido no Redis (${descricao}):`
@@ -524,12 +752,16 @@ async function persistir(
       console.log(`  ${comando}`);
     });
 
+    return resultado ?? true;
+
   } catch (error) {
 
     registrarFalhaRedis(
       descricao,
       error.message
     );
+
+    return null;
   }
 }
 
@@ -673,6 +905,8 @@ process.on("SIGINT", async () => {
 
   console.log();
   console.log("Encerrando gateway...");
+
+  comandosPendentes.forEach((timer) => clearTimeout(timer));
 
   client.end();
 
