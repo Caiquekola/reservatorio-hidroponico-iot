@@ -1,0 +1,48 @@
+$ curl -i "http://127.0.0.1:3000/api/devices/nao-existe/state"
+HTTP/1.1 404 Not Found
+Content-Type: application/json; charset=utf-8
+
+{
+  "error": {
+    "code": "DISPOSITIVO_NAO_ENCONTRADO",
+    "message": "Dispositivo 'nao-existe' não encontrado."
+  }
+}
+
+
+$ curl -i "http://127.0.0.1:3000/api/devices/irrigacao01/history?limit=abc"
+HTTP/1.1 400 Bad Request
+Content-Type: application/json; charset=utf-8
+
+{
+  "error": {
+    "code": "PARAMETRO_INVALIDO",
+    "message": "limit deve ser um inteiro entre 1 e 1000."
+  }
+}
+
+
+$ curl -i "http://127.0.0.1:3000/api/devices/a:b/presence"
+HTTP/1.1 400 Bad Request
+Content-Type: application/json; charset=utf-8
+
+{
+  "error": {
+    "code": "PARAMETRO_INVALIDO",
+    "message": "deviceId inválido: use até 64 letras, números, '_', '-' ou '.'."
+  }
+}
+
+
+$ curl -i "http://127.0.0.1:3000/api/nao-existe"
+HTTP/1.1 404 Not Found
+Content-Type: application/json; charset=utf-8
+
+{
+  "error": {
+    "code": "ROTA_NAO_ENCONTRADA",
+    "message": "Rota não encontrada: GET /api/nao-existe"
+  }
+}
+
+

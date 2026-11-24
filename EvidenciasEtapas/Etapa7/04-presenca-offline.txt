@@ -1,0 +1,20 @@
+# Depois do comando 'cair' no simulador (o broker publica o Last Will)
+$ curl -i "http://127.0.0.1:3000/api/devices/irrigacao01/presence"
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{
+  "data": {
+    "deviceId": "irrigacao01",
+    "online": false,
+    "status": "offline",
+    "reportedStatus": "offline",
+    "lastSeen": "2026-11-06T00:23:19.473Z",
+    "secondsSinceLastSeen": 7,
+    "lastTopic": "irrigacao01/availability",
+    "offlineAt": "2026-11-06T00:23:23.696Z",
+    "heartbeatTtlS": 0
+  }
+}
+
+

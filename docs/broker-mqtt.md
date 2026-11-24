@@ -1,4 +1,4 @@
-# Documentação do broker MQTT em Node.js
+# Broker MQTT (Aedes) — `broker-mqtt/broker.js`
 
 Este código cria um broker MQTT usando a biblioteca `Aedes`, que é um servidor MQTT leve e fácil de usar em Node.js. Ele escuta conexões na porta `1883` e registra eventos de clientes, inscrições e mensagens publicadas.
 
@@ -285,4 +285,3 @@ aedes.on("publish", (packet, client) => {
 });
 ```
 
-Se quiser, posso transformar essa documentação em um `README.md` mais bonito e profissional para o projeto, com estrutura de título, requisitos, instalação e uso.

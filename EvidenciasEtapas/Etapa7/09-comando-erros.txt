@@ -1,0 +1,86 @@
+$ curl -i -X POST -H "Content-Type: application/json" -d '{"value":"sim"}' "http://127.0.0.1:3000/api/devices/irrigacao01/commands"
+HTTP/1.1 400 Bad Request
+Content-Type: application/json; charset=utf-8
+
+{
+  "error": {
+    "code": "PARAMETRO_INVALIDO",
+    "message": "O corpo deve ser JSON com \"value\": true ou false."
+  }
+}
+
+
+$ curl -i -X POST -H "Content-Type: application/json" -d '{value' "http://127.0.0.1:3000/api/devices/irrigacao01/commands"
+HTTP/1.1 400 Bad Request
+Content-Type: application/json; charset=utf-8
+
+{
+  "error": {
+    "code": "REQUISICAO_INVALIDA",
+    "message": "Requisição inválida."
+  }
+}
+
+
+$ curl -i -X POST -H "Content-Type: text/plain" -d '{"value":true}' "http://127.0.0.1:3000/api/devices/irrigacao01/commands"
+HTTP/1.1 400 Bad Request
+Content-Type: application/json; charset=utf-8
+
+{
+  "error": {
+    "code": "PARAMETRO_INVALIDO",
+    "message": "O corpo deve ser JSON com \"value\": true ou false."
+  }
+}
+
+
+$ curl -i -X POST -H "Content-Type: application/json" -d '{"value":true}' "http://127.0.0.1:3000/api/devices/nao-existe/commands"
+HTTP/1.1 404 Not Found
+Content-Type: application/json; charset=utf-8
+
+{
+  "error": {
+    "code": "DISPOSITIVO_NAO_ENCONTRADO",
+    "message": "Dispositivo 'nao-existe' não encontrado."
+  }
+}
+
+
+$ curl -i "http://127.0.0.1:3000/api/devices/irrigacao01/commands/cmd-0"
+HTTP/1.1 404 Not Found
+Content-Type: application/json; charset=utf-8
+
+{
+  "error": {
+    "code": "COMANDO_NAO_ENCONTRADO",
+    "message": "Comando 'cmd-0' não encontrado."
+  }
+}
+
+
+# Gateway encerrado, com o dispositivo ainda online
+$ curl -i -X POST -H "Content-Type: application/json" -d '{"value":true}' "http://127.0.0.1:3000/api/devices/irrigacao01/commands"
+HTTP/1.1 503 Service Unavailable
+Content-Type: application/json; charset=utf-8
+
+{
+  "error": {
+    "code": "GATEWAY_INDISPONIVEL",
+    "message": "Gateway indisponível: o comando não foi enviado ao dispositivo."
+  }
+}
+
+
+# Gateway reiniciado e dispositivo derrubado (comando cair do simulador)
+$ curl -i -X POST -H "Content-Type: application/json" -d '{"value":true}' "http://127.0.0.1:3000/api/devices/irrigacao01/commands"
+HTTP/1.1 409 Conflict
+Content-Type: application/json; charset=utf-8
+
+{
+  "error": {
+    "code": "DISPOSITIVO_OFFLINE",
+    "message": "O dispositivo 'irrigacao01' está offline e não pode receber comandos."
+  }
+}
+
+

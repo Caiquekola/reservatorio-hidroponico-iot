@@ -1,1 +1,19 @@
-node_modules
+# Dependências
+node_modules/
+
+# Logs gerados pelo gateway e pelos testes
+broker-mqtt/logs/*
+!broker-mqtt/logs/.gitkeep
+*.log
+!EvidenciasEtapas/**/*.log
+
+# Variáveis de ambiente e credenciais
+.env
+.env.*
+!.env.example
+
+# Sistema operacional e editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

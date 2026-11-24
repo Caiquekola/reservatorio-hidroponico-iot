@@ -1,0 +1,95 @@
+
+========================================
+ 1) PUBLICANDO DISPONIBILIDADE ONLINE
+========================================
+-> irrigacao01/availability: online
+
+========================================
+ 2) PUBLICANDO 5 TELEMETRIAS
+========================================
+-> seq=62497 value=42.3 valid=true
+-> seq=62498 value=38.9 valid=true
+-> seq=62499 value=null valid=false
+-> seq=62500 value=31.4 valid=true
+-> seq=62501 value=27.8 valid=true
+
+========================================
+ 3) PUBLICANDO ESTADO DO ATUADOR
+========================================
+-> bomba_simulada = true (requestId cmd-1795562498552)
+
+========================================
+ 4) PUBLICANDO TELEMETRIA INVÁLIDA
+========================================
+-> value="cinquenta", sequence=-1 (inválida)
+
+========================================
+ 5) CONFERINDO O REDIS
+========================================
+HGETALL device:irrigacao01:state
+{
+  "deviceId": "irrigacao01",
+  "sensor": "ultrassonico",
+  "valid": true,
+  "value": 27.8,
+  "unit": "cm",
+  "sequence": 62501,
+  "uptimeMs": 140000,
+  "wifiRssi": -54,
+  "actuatorState": true,
+  "updatedAt": "2026-11-24T23:21:38.384Z",
+  "topic": "irrigacao01/telemetry",
+  "actuator": "bomba_simulada",
+  "lastRequestId": "cmd-1795562498552",
+  "actuatorUpdatedAt": "2026-11-24T23:21:38.551Z"
+}
+[OK]    Estado atual guarda a última leitura  ->  sequence=62501, value=27.8
+[OK]    Estado atual guarda a confirmação do atuador  ->  actuatorState=true, lastRequestId=cmd-1795562498552
+[OK]    Histórico recebeu exatamente as 5 leituras válidas (inválida descartada)  ->  ZCARD antes=0, depois=5
+
+ZRANGE device:irrigacao01:history 0 4 REV
+┌─────────┬────────────────────────────┬──────────┬───────┬───────┬──────┬──────────┬──────────┬───────────────┐
+│ (index) │ receivedAt                 │ sequence │ valid │ value │ unit │ wifiRssi │ uptimeMs │ actuatorState │
+├─────────┼────────────────────────────┼──────────┼───────┼───────┼──────┼──────────┼──────────┼───────────────┤
+│ 0       │ '2026-11-24T23:21:38.384Z' │ 62501    │ true  │ 27.8  │ 'cm' │ -54      │ 140000   │ true          │
+│ 1       │ '2026-11-24T23:21:38.229Z' │ 62500    │ true  │ 31.4  │ 'cm' │ -53      │ 135000   │ true          │
+│ 2       │ '2026-11-24T23:21:38.070Z' │ 62499    │ false │ null  │ 'cm' │ -52      │ 130000   │ false         │
+│ 3       │ '2026-11-24T23:21:37.917Z' │ 62498    │ true  │ 38.9  │ 'cm' │ -51      │ 125000   │ false         │
+│ 4       │ '2026-11-24T23:21:37.768Z' │ 62497    │ true  │ 42.3  │ 'cm' │ -50      │ 120000   │ false         │
+└─────────┴────────────────────────────┴──────────┴───────┴───────┴──────┴──────────┴──────────┴───────────────┘
+[OK]    Histórico recupera as leituras na ordem enviada  ->  enviadas=62497,62498,62499,62500,62501 | recuperadas=62497,62498,62499,62500,62501
+[OK]    Leitura inválida do sensor ficou registrada como value=null
+
+HGETALL device:irrigacao01:presence  +  TTL device:irrigacao01:heartbeat
+{
+  "deviceId": "irrigacao01",
+  "status": "online",
+  "lastSeen": "2026-11-24T23:21:38.551Z",
+  "lastSeenMs": 1795562498551,
+  "lastTopic": "irrigacao01/state",
+  "heartbeatTtlS": 29,
+  "online": true,
+  "secondsSinceLastSeen": 1
+}
+[OK]    Presença ONLINE com último contato recente  ->  status=online, lastSeen=2026-11-24T23:21:38.551Z, ttl=29s
+
+========================================
+ 6) SIMULANDO QUEDA DO DISPOSITIVO (LAST WILL)
+========================================
+-> conexão do dispositivo derrubada sem DISCONNECT
+{
+  "deviceId": "irrigacao01",
+  "status": "offline",
+  "lastSeen": "2026-11-24T23:21:38.551Z",
+  "lastSeenMs": 1795562498551,
+  "lastTopic": "irrigacao01/availability",
+  "offlineAt": "2026-11-24T23:21:39.393Z",
+  "heartbeatTtlS": 0,
+  "online": false,
+  "secondsSinceLastSeen": 2
+}
+[OK]    Last Will marcou o dispositivo como OFFLINE e removeu o heartbeat  ->  status=offline, offlineAt=2026-11-24T23:21:39.393Z, lastSeen=2026-11-24T23:21:38.551Z
+
+========================================
+ RESULTADO: TODAS AS VERIFICAÇÕES PASSARAM
+========================================

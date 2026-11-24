@@ -1,0 +1,276 @@
+========================================
+ DISPOSITIVO MQTT CONECTADO
+========================================
+Device ID: irrigacao01
+Tópico: irrigacao01/telemetry
+Disponibilidade: online (irrigacao01/availability)
+
+Comandos:
+send -> enviar telemetria
+invalid -> enviar telemetria inválida
+jsonbad -> enviar JSON malformado
+auto -> liga/desliga envio automático a cada 5 s
+on / off -> publica estado da bomba (tópico state)
+cair -> derruba a conexão (dispara o Last Will)
+
+Assinado: irrigacao01/command
+Estado publicado em irrigacao01/state: {"deviceId":"irrigacao01","actuator":"bomba_simulada","state":false,"requestId":"startup"}
+
+Mensagem publicada.
+Tópico: irrigacao01/telemetry
+{
+  "deviceId": "irrigacao01",
+  "sensor": "ultrassonico",
+  "valid": true,
+  "durationUs": 2915,
+  "value": 78.2,
+  "unit": "cm",
+  "sequence": 1,
+  "uptimeMs": 1795562558974,
+  "wifiRssi": -51,
+  "actuatorState": false
+}
+Envio automático ligado (5 s).
+
+Mensagem publicada.
+Tópico: irrigacao01/telemetry
+{
+  "deviceId": "irrigacao01",
+  "sensor": "ultrassonico",
+  "valid": true,
+  "durationUs": 2915,
+  "value": 75.2,
+  "unit": "cm",
+  "sequence": 2,
+  "uptimeMs": 1795562563994,
+  "wifiRssi": -51,
+  "actuatorState": false
+}
+
+Mensagem publicada.
+Tópico: irrigacao01/telemetry
+{
+  "deviceId": "irrigacao01",
+  "sensor": "ultrassonico",
+  "valid": true,
+  "durationUs": 2915,
+  "value": 62.2,
+  "unit": "cm",
+  "sequence": 3,
+  "uptimeMs": 1795562569003,
+  "wifiRssi": -51,
+  "actuatorState": false
+}
+
+Mensagem publicada.
+Tópico: irrigacao01/telemetry
+{
+  "deviceId": "irrigacao01",
+  "sensor": "ultrassonico",
+  "valid": true,
+  "durationUs": 2915,
+  "value": 56,
+  "unit": "cm",
+  "sequence": 4,
+  "uptimeMs": 1795562574005,
+  "wifiRssi": -51,
+  "actuatorState": false
+}
+
+>>> COMANDO MQTT RECEBIDO <<<
+Tópico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":true,"requestId":"cmd-1795562577387-6b7e"}
+
+Mensagem publicada.
+Tópico: irrigacao01/telemetry
+{
+  "deviceId": "irrigacao01",
+  "sensor": "ultrassonico",
+  "valid": true,
+  "durationUs": 2915,
+  "value": 79.9,
+  "unit": "cm",
+  "sequence": 5,
+  "uptimeMs": 1795562579008,
+  "wifiRssi": -51,
+  "actuatorState": false
+}
+Bomba simulada: LIGADA (após 2500 ms)
+Estado publicado em irrigacao01/state: {"deviceId":"irrigacao01","actuator":"bomba_simulada","state":true,"requestId":"cmd-1795562577387-6b7e"}
+
+>>> COMANDO MQTT RECEBIDO <<<
+Tópico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":false,"requestId":"cmd-1795562580912-edce"}
+Bomba simulada: DESLIGADA (após 2500 ms)
+Estado publicado em irrigacao01/state: {"deviceId":"irrigacao01","actuator":"bomba_simulada","state":false,"requestId":"cmd-1795562580912-edce"}
+
+Mensagem publicada.
+Tópico: irrigacao01/telemetry
+{
+  "deviceId": "irrigacao01",
+  "sensor": "ultrassonico",
+  "valid": true,
+  "durationUs": 2915,
+  "value": 23.4,
+  "unit": "cm",
+  "sequence": 6,
+  "uptimeMs": 1795562584011,
+  "wifiRssi": -51,
+  "actuatorState": false
+}
+
+>>> COMANDO MQTT RECEBIDO <<<
+Tópico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":true,"requestId":"cmd-1795562584916-ea98"}
+Conexão derrubada. O broker deve publicar o Last Will (offline).
+Bomba simulada: LIGADA (após 2500 ms)
+========================================
+ DISPOSITIVO MQTT CONECTADO
+========================================
+Device ID: irrigacao01
+Tópico: irrigacao01/telemetry
+Disponibilidade: online (irrigacao01/availability)
+
+Comandos:
+send -> enviar telemetria
+invalid -> enviar telemetria inválida
+jsonbad -> enviar JSON malformado
+auto -> liga/desliga envio automático a cada 5 s
+on / off -> publica estado da bomba (tópico state)
+cair -> derruba a conexão (dispara o Last Will)
+
+Assinado: irrigacao01/command
+Estado publicado em irrigacao01/state: {"deviceId":"irrigacao01","actuator":"bomba_simulada","state":false,"requestId":"startup"}
+Envio automático ligado (5 s).
+
+Mensagem publicada.
+Tópico: irrigacao01/telemetry
+{
+  "deviceId": "irrigacao01",
+  "sensor": "ultrassonico",
+  "valid": true,
+  "durationUs": 2915,
+  "value": 77.9,
+  "unit": "cm",
+  "sequence": 1,
+  "uptimeMs": 1795562604903,
+  "wifiRssi": -51,
+  "actuatorState": false
+}
+
+Mensagem publicada.
+Tópico: irrigacao01/telemetry
+{
+  "deviceId": "irrigacao01",
+  "sensor": "ultrassonico",
+  "valid": true,
+  "durationUs": 2915,
+  "value": 32.8,
+  "unit": "cm",
+  "sequence": 2,
+  "uptimeMs": 1795562609916,
+  "wifiRssi": -51,
+  "actuatorState": false
+}
+
+Mensagem publicada.
+Tópico: irrigacao01/telemetry
+{
+  "deviceId": "irrigacao01",
+  "sensor": "ultrassonico",
+  "valid": true,
+  "durationUs": 2915,
+  "value": 52.1,
+  "unit": "cm",
+  "sequence": 3,
+  "uptimeMs": 1795562614926,
+  "wifiRssi": -51,
+  "actuatorState": false
+}
+
+Mensagem publicada.
+Tópico: irrigacao01/telemetry
+{
+  "deviceId": "irrigacao01",
+  "sensor": "ultrassonico",
+  "valid": true,
+  "durationUs": 2915,
+  "value": 34.6,
+  "unit": "cm",
+  "sequence": 4,
+  "uptimeMs": 1795562619930,
+  "wifiRssi": -51,
+  "actuatorState": false
+}
+
+Mensagem publicada.
+Tópico: irrigacao01/telemetry
+{
+  "deviceId": "irrigacao01",
+  "sensor": "ultrassonico",
+  "valid": true,
+  "durationUs": 2915,
+  "value": 79.2,
+  "unit": "cm",
+  "sequence": 5,
+  "uptimeMs": 1795562624931,
+  "wifiRssi": -51,
+  "actuatorState": false
+}
+
+>>> COMANDO MQTT RECEBIDO <<<
+Tópico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":true,"requestId":"cmd-1795562627850-bc43"}
+Bomba simulada: LIGADA (após 1000 ms)
+Estado publicado em irrigacao01/state: {"deviceId":"irrigacao01","actuator":"bomba_simulada","state":true,"requestId":"cmd-1795562627850-bc43"}
+
+Mensagem publicada.
+Tópico: irrigacao01/telemetry
+{
+  "deviceId": "irrigacao01",
+  "sensor": "ultrassonico",
+  "valid": true,
+  "durationUs": 2915,
+  "value": 58.9,
+  "unit": "cm",
+  "sequence": 6,
+  "uptimeMs": 1795562629942,
+  "wifiRssi": -51,
+  "actuatorState": true
+}
+
+Mensagem publicada.
+Tópico: irrigacao01/telemetry
+{
+  "deviceId": "irrigacao01",
+  "sensor": "ultrassonico",
+  "valid": true,
+  "durationUs": 2915,
+  "value": 52.5,
+  "unit": "cm",
+  "sequence": 7,
+  "uptimeMs": 1795562634946,
+  "wifiRssi": -51,
+  "actuatorState": true
+}
+
+>>> COMANDO MQTT RECEBIDO <<<
+Tópico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":false,"requestId":"cmd-1795562639897-d391"}
+
+Mensagem publicada.
+Tópico: irrigacao01/telemetry
+{
+  "deviceId": "irrigacao01",
+  "sensor": "ultrassonico",
+  "valid": true,
+  "durationUs": 2915,
+  "value": 29.1,
+  "unit": "cm",
+  "sequence": 8,
+  "uptimeMs": 1795562639953,
+  "wifiRssi": -51,
+  "actuatorState": true
+}
+Bomba simulada: DESLIGADA (após 1000 ms)
+Estado publicado em irrigacao01/state: {"deviceId":"irrigacao01","actuator":"bomba_simulada","state":false,"requestId":"cmd-1795562639897-d391"}

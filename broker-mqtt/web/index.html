@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reservatório Hidropônico</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <header class="topo">
+    <div>
+      <h1>Reservatório Hidropônico</h1>
+      <p class="sub">
+        Dispositivo <strong id="device-id">—</strong>
+      </p>
+    </div>
+    <div class="api-status" id="api-status" data-estado="carregando">
+      <span class="ponto"></span>
+      <span id="api-status-texto">Conectando à API…</span>
+    </div>
+  </header>
+
+  <div class="aviso" id="aviso" hidden></div>
+
+  <main class="grade">
+
+    <!-- Presença -->
+    <section class="cartao" aria-labelledby="t-presenca">
+      <h2 id="t-presenca">Presença</h2>
+      <div class="selo" id="presenca-selo" data-estado="desconhecido">—</div>
+      <dl class="dados">
+        <dt>Último contato</dt>
+        <dd id="presenca-ultimo">—</dd>
+        <dt>Há</dt>
+        <dd id="presenca-ha">—</dd>
+        <dt>Último tópico</dt>
+        <dd id="presenca-topico">—</dd>
+        <dt>Ficou offline em</dt>
+        <dd id="presenca-offline">—</dd>
+      </dl>
+    </section>
+
+    <!-- Sensor -->
+    <section class="cartao" aria-labelledby="t-sensor">
+      <h2 id="t-sensor">Sensor de nível</h2>
+      <div class="leitura">
+        <span class="valor" id="sensor-valor">—</span>
+        <span class="unidade" id="sensor-unidade">cm</span>
+      </div>
+      <p class="nota">Distância do sensor até a água — quanto maior, mais baixo o nível.</p>
+      <p class="alerta-dado" id="sensor-alerta" hidden></p>
+      <dl class="dados">
+        <dt>Leitura válida</dt>
+        <dd id="sensor-valida">—</dd>
+        <dt>Sequência</dt>
+        <dd id="sensor-seq">—</dd>
+        <dt>Sinal Wi-Fi</dt>
+        <dd id="sensor-rssi">—</dd>
+        <dt>Atualizado em</dt>
+        <dd id="sensor-atualizado">—</dd>
+      </dl>
+    </section>
+
+    <!-- Bomba -->
+    <section class="cartao" aria-labelledby="t-bomba">
+      <h2 id="t-bomba">Bomba</h2>
+      <div class="selo" id="bomba-selo" data-estado="desconhecido">—</div>
+      <p class="nota">Estado confirmado pelo ESP32 (tópico <code>state</code>).</p>
+      <p class="alerta-dado" id="bomba-alerta" hidden></p>
+      <div class="botoes">
+        <button type="button" class="btn ligar" id="btn-ligar" disabled>Ligar</button>
+        <button type="button" class="btn desligar" id="btn-desligar" disabled>Desligar</button>
+      </div>
+      <p class="retorno" id="comando-retorno" data-estado="" aria-live="polite"></p>
+      <dl class="dados">
+        <dt>Último pedido</dt>
+        <dd id="bomba-desejado">—</dd>
+        <dt>Situação</dt>
+        <dd id="bomba-status">—</dd>
+        <dt>Confirmado em</dt>
+        <dd id="bomba-confirmado">—</dd>
+      </dl>
+    </section>
+
+    <!-- Histórico -->
+    <section class="cartao largo" aria-labelledby="t-historico">
+      <div class="cab-cartao">
+        <h2 id="t-historico">Histórico de telemetria</h2>
+        <label class="seletor">
+          Leituras
+          <select id="hist-limite">
+            <option value="20">20</option>
+            <option value="50" selected>50</option>
+            <option value="100">100</option>
+            <option value="300">300</option>
+          </select>
+        </label>
+      </div>
+      <p class="nota" id="hist-resumo">—</p>
+      <div class="grafico" id="grafico" role="img" aria-label="Gráfico da distância ao longo do tempo"></div>
+      <div class="legenda">
+        <span><i class="lg-linha"></i>Distância (cm)</span>
+        <span><i class="lg-bomba"></i>Bomba ligada</span>
+        <span><i class="lg-invalida"></i>Leitura inválida</span>
+        <span><i class="lg-interrupcao"></i>Intervalo sem leituras (&gt; 1 min)</span>
+      </div>
+      <div class="tabela-rolagem">
+        <table>
+          <thead>
+            <tr>
+              <th>Recebida em</th>
+              <th>Seq.</th>
+              <th class="num">Distância</th>
+              <th>Válida</th>
+              <th class="num">RSSI</th>
+              <th>Bomba</th>
+            </tr>
+          </thead>
+          <tbody id="hist-tabela">
+            <tr><td colspan="6" class="vazio">Carregando…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Comandos -->
+    <section class="cartao largo" aria-labelledby="t-comandos">
+      <h2 id="t-comandos">Comandos recentes</h2>
+      <div class="tabela-rolagem">
+        <table>
+          <thead>
+            <tr>
+              <th>Enviado em</th>
+              <th>Pedido</th>
+              <th>Situação</th>
+              <th>Confirmado</th>
+              <th class="num">Latência</th>
+              <th>requestId</th>
+            </tr>
+          </thead>
+          <tbody id="cmd-tabela">
+            <tr><td colspan="6" class="vazio">Carregando…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="rodape">
+    Atualização automática a cada <span id="intervalo">2</span> s ·
+    última em <span id="ultima-atualizacao">—</span>
+  </footer>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+$ node teste-api.js
+
+========================================
+ PREPARAÇÃO: DISPOSITIVO SIMULADO VIA MQTT
+========================================
+5 leituras publicadas em api-teste-01
+
+========================================
+ 1. CONSULTAS COM SUCESSO
+========================================
+[OK]    GET /api/health informa Redis conectado  ->  HTTP 200
+[OK]    GET state devolve a última leitura  ->  HTTP 200, sequence=5
+[OK]    GET state devolve tipos JSON (null e boolean, não texto)  ->  value=null, valid=false
+[OK]    GET history devolve todas as leituras, da mais recente à mais antiga  ->  HTTP 200, count=5
+[OK]    GET history?limit=2 devolve só as 2 mais recentes  ->  count=2, totalStored=5
+[OK]    GET history?from&limit mantém a ordem e as mais recentes do período  ->  sequences=5,4,3
+[OK]    GET history em período sem leituras devolve 200 e lista vazia  ->  HTTP 200, count=0
+[OK]    GET presence indica online e último contato  ->  online=true, lastSeen=2026-11-06T00:23:29.938Z
+
+========================================
+ 2. COMANDOS
+========================================
+[OK]    POST commands aceita o comando (202) e informa onde consultar  ->  HTTP 202, requestId=cmd-1793924610624-7716
+[OK]    GET commands/:id mostra o comando executado  ->  status=executado, latência=10 ms
+[OK]    GET state mostra o estado confirmado pelo dispositivo  ->  actuatorState=true
+[OK]    Sem confirmação: comando expira e o estado da bomba não muda  ->  status=sem_confirmacao, actuatorState=true
+[OK]    value que não é boolean  ->  HTTP 400 PARAMETRO_INVALIDO
+[OK]    Corpo sem value  ->  HTTP 400 PARAMETRO_INVALIDO
+[OK]    Corpo que não é application/json  ->  HTTP 400 PARAMETRO_INVALIDO
+[OK]    JSON malformado  ->  HTTP 400 REQUISICAO_INVALIDA
+[OK]    POST commands em dispositivo inexistente  ->  HTTP 404 DISPOSITIVO_NAO_ENCONTRADO
+[OK]    GET de comando inexistente  ->  HTTP 404 COMANDO_NAO_ENCONTRADO
+[OK]    Gateway fora do ar  ->  HTTP 503 GATEWAY_INDISPONIVEL
+
+========================================
+ 3. PRESENÇA OFFLINE
+========================================
+[OK]    Heartbeat expirado: offline, embora o Redis ainda diga online  ->  status=offline, reportedStatus=online
+[OK]    Last Will: offline com offlineAt preenchido  ->  offlineAt=2026-11-06T00:23:42.516Z
+[OK]    POST commands com o dispositivo offline  ->  HTTP 409 DISPOSITIVO_OFFLINE
+
+========================================
+ 4. ERROS: DISPOSITIVO E DADOS
+========================================
+[OK]    GET state de dispositivo inexistente  ->  HTTP 404 DISPOSITIVO_NAO_ENCONTRADO
+[OK]    GET history de dispositivo inexistente  ->  HTTP 404 DISPOSITIVO_NAO_ENCONTRADO
+[OK]    GET presence de dispositivo inexistente  ->  HTTP 404 DISPOSITIVO_NAO_ENCONTRADO
+[OK]    GET state de dispositivo sem telemetria  ->  HTTP 404 SEM_DADOS
+[OK]    GET history de dispositivo sem telemetria devolve lista vazia  ->  HTTP 200, count=0
+
+========================================
+ 5. ERROS: REQUISIÇÃO
+========================================
+[OK]    deviceId com ':'  ->  HTTP 400 PARAMETRO_INVALIDO
+[OK]    limit=0  ->  HTTP 400 PARAMETRO_INVALIDO
+[OK]    limit=abc  ->  HTTP 400 PARAMETRO_INVALIDO
+[OK]    limit acima do máximo  ->  HTTP 400 PARAMETRO_INVALIDO
+[OK]    limit repetido  ->  HTTP 400 PARAMETRO_INVALIDO
+[OK]    from inválido  ->  HTTP 400 PARAMETRO_INVALIDO
+[OK]    from numérico  ->  HTTP 400 PARAMETRO_INVALIDO
+[OK]    from depois de to  ->  HTTP 400 PARAMETRO_INVALIDO
+[OK]    URL malformada  ->  HTTP 400 REQUISICAO_INVALIDA
+[OK]    Rota inexistente responde em JSON  ->  HTTP 404 ROTA_NAO_ENCONTRADA
+
+========================================
+ 6. ERROS: REDIS INDISPONÍVEL
+========================================
+[OK]    GET /api/health  ->  HTTP 503 REDIS_INDISPONIVEL
+[OK]    GET /api/devices/api-teste-01/state  ->  HTTP 503 REDIS_INDISPONIVEL
+[OK]    GET /api/devices/api-teste-01/history  ->  HTTP 503 REDIS_INDISPONIVEL
+[OK]    GET /api/devices/api-teste-01/presence  ->  HTTP 503 REDIS_INDISPONIVEL
+[OK]    POST commands  ->  HTTP 503 REDIS_INDISPONIVEL
+
+========================================
+ RESULTADO: TODOS OS TESTES PASSARAM
+========================================
+exit=0

@@ -1,0 +1,76 @@
+
+========================================
+ 1) MONITORAMENTO
+========================================
+[OK]    Presença online  ->  último contato 24/11/2026, 20:22:49, tópico irrigacao01/telemetry
+[OK]    Leitura atual exibida  ->  62,2 cm, sequência 3
+[OK]    Histórico em tabela e gráfico  ->  50 linhas, 50 pontos
+[OK]    Nova leitura aparece sem recarregar a página  ->  sequência 3 -> 4
+        print: print-03-monitoramento-bomba-desligada.png
+
+========================================
+ 2) LIGAR A BOMBA
+========================================
+[OK]    Antes da confirmação a bomba não muda na tela  ->  bomba Desligada, "Comando cmd-1795562577387-6b7e enviado. Aguardando confirmação do ESP32…"
+[OK]    Botões bloqueados durante a espera
+        print: print-04-ligar-aguardando-confirmacao.png
+[OK]    Botões só voltam com o estado já confirmado na tela  ->  bomba Ligada no momento da liberação
+[OK]    Depois da confirmação a bomba muda  ->  bomba Ligada, "Confirmado pelo ESP32: bomba ligada (2523 ms)."
+[OK]    Comando listado como executado  ->  24/11/2026, 20:22:57 | Ligar | Executado | Ligada · 20:22:59 | 2523 ms | cmd-1795562577387-6b7e
+        print: print-05-ligar-confirmado.png
+
+========================================
+ 3) DESLIGAR A BOMBA
+========================================
+[OK]    Antes da confirmação a bomba não muda na tela  ->  bomba Ligada, "Comando cmd-1795562580912-edce enviado. Aguardando confirmação do ESP32…"
+[OK]    Botões bloqueados durante a espera
+        print: print-06-desligar-aguardando-confirmacao.png
+[OK]    Botões só voltam com o estado já confirmado na tela  ->  bomba Desligada no momento da liberação
+[OK]    Depois da confirmação a bomba muda  ->  bomba Desligada, "Confirmado pelo ESP32: bomba desligada (2517 ms)."
+[OK]    Comando listado como executado  ->  24/11/2026, 20:23:00 | Desligar | Executado | Desligada · 20:23:03 | 2517 ms | cmd-1795562580912-edce
+        print: print-07-desligar-confirmado.png
+
+========================================
+ 4) DISPOSITIVO CAI ANTES DE CONFIRMAR
+========================================
+[OK]    Painel avisa que não houve confirmação  ->  O ESP32 não confirmou o comando dentro do prazo. O painel mantém o último estado confirmado da bomba.
+[OK]    Painel mantém o último estado confirmado  ->  bomba Desligada, pedido Ligada, Sem confirmação
+[OK]    Last Will mostra Offline e bloqueia comandos
+        print: print-08-sem-confirmacao-offline.png
+
+========================================
+ 5) GATEWAY REINICIA COM O DISPOSITIVO DESLIGADO
+========================================
+[OK]    Continua Offline (mensagens retidas não contam como contato)  ->  presença Offline
+
+========================================
+ 6) GATEWAY FORA DO AR
+========================================
+[OK]    Comando recusado e bomba inalterada  ->  Gateway indisponível: o comando não chegou ao dispositivo.
+        print: print-09-gateway-fora-do-ar.png
+
+========================================
+ 7) REDIS FORA DO AR
+========================================
+[OK]    Faixa de erro, presença desconhecida e comandos bloqueados  ->  "Banco de dados (Redis) indisponível. Os dados voltam assim que ele for restabelecido." | Desconhecida
+        print: print-10-redis-fora-do-ar.png
+[OK]    Volta sozinho  ->  Online
+
+========================================
+ 8) API FORA DO AR
+========================================
+[OK]    Indicador vermelho e comandos bloqueados  ->  Não foi possível conectar à API. Verifique se "npm run api" está rodando.
+        print: print-11-api-fora-do-ar.png
+[OK]    Volta sozinho  ->  API conectada
+
+========================================
+ 9) COMANDO DEPOIS DAS FALHAS E CELULAR
+========================================
+[OK]    Comando executado após as falhas  ->  Confirmado pelo ESP32: bomba ligada (1037 ms).
+[OK]    Sem rolagem horizontal no celular (390 px)  ->  largura 390
+        print: print-12-celular.png
+        print: print-13-tabela-e-comandos.png
+
+========================================
+ RESULTADO: TODAS AS VERIFICAÇÕES PASSARAM (25)
+========================================

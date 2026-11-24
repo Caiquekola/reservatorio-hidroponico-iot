@@ -1,0 +1,30 @@
+$ curl -i "http://127.0.0.1:3000/api/devices/irrigacao01/state"
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{
+  "data": {
+    "deviceId": "irrigacao01",
+    "sensor": "ultrassonico",
+    "valid": true,
+    "value": 69.6,
+    "unit": "cm",
+    "sequence": 3,
+    "uptimeMs": 1793924594458,
+    "wifiRssi": -51,
+    "actuatorState": false,
+    "updatedAt": "2026-11-06T00:23:14.460Z",
+    "topic": "irrigacao01/telemetry",
+    "actuator": "bomba_simulada",
+    "lastRequestId": "cmd-1793924594268-7145",
+    "actuatorUpdatedAt": "2026-11-06T00:23:15.285Z",
+    "desiredState": false,
+    "commandStatus": "executado",
+    "commandSentAt": "2026-11-06T00:23:14.268Z",
+    "lastConfirmedRequestId": "cmd-1793924594268-7145",
+    "commandConfirmedAt": "2026-11-06T00:23:15.285Z",
+    "durationUs": 2915
+  }
+}
+
+

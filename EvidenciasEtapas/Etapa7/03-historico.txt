@@ -1,0 +1,86 @@
+$ curl -i "http://127.0.0.1:3000/api/devices/irrigacao01/history?limit=3"
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{
+  "data": {
+    "deviceId": "irrigacao01",
+    "count": 3,
+    "totalStored": 34,
+    "limit": 3,
+    "from": null,
+    "to": null,
+    "items": [
+      {
+        "receivedAt": "2026-11-06T00:23:09.461Z",
+        "sequence": 2,
+        "valid": true,
+        "value": 47.7,
+        "unit": "cm",
+        "wifiRssi": -51,
+        "uptimeMs": 1793924589458,
+        "actuatorState": false
+      },
+      {
+        "receivedAt": "2026-11-06T00:23:04.455Z",
+        "sequence": 1,
+        "valid": true,
+        "value": 28.7,
+        "unit": "cm",
+        "wifiRssi": -51,
+        "uptimeMs": 1793924584452,
+        "actuatorState": false
+      },
+      {
+        "receivedAt": "2026-11-05T23:47:12.008Z",
+        "sequence": 4,
+        "valid": true,
+        "value": 34.9,
+        "unit": "cm",
+        "wifiRssi": -51,
+        "uptimeMs": 1793922432005,
+        "actuatorState": false
+      }
+    ]
+  }
+}
+
+
+$ curl -i "http://127.0.0.1:3000/api/devices/irrigacao01/history?from=2026-11-06T00:22:11Z&limit=2"
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{
+  "data": {
+    "deviceId": "irrigacao01",
+    "count": 2,
+    "totalStored": 34,
+    "limit": 2,
+    "from": "2026-11-06T00:22:11.000Z",
+    "to": "2026-11-06T00:23:11.217Z",
+    "items": [
+      {
+        "receivedAt": "2026-11-06T00:23:09.461Z",
+        "sequence": 2,
+        "valid": true,
+        "value": 47.7,
+        "unit": "cm",
+        "wifiRssi": -51,
+        "uptimeMs": 1793924589458,
+        "actuatorState": false
+      },
+      {
+        "receivedAt": "2026-11-06T00:23:04.455Z",
+        "sequence": 1,
+        "valid": true,
+        "value": 28.7,
+        "unit": "cm",
+        "wifiRssi": -51,
+        "uptimeMs": 1793924584452,
+        "actuatorState": false
+      }
+    ]
+  }
+}
+
+

@@ -1,0 +1,106 @@
+# Ligar a bomba: a API aceita (202) e o dispositivo confirma depois de 1 s
+$ curl -i -X POST -H "Content-Type: application/json" -d '{"value":true}' "http://127.0.0.1:3000/api/devices/irrigacao01/commands"
+HTTP/1.1 202 Accepted
+Location: /api/devices/irrigacao01/commands/cmd-1793924591814-c6cc
+Content-Type: application/json; charset=utf-8
+
+{
+  "data": {
+    "requestId": "cmd-1793924591814-c6cc",
+    "deviceId": "irrigacao01",
+    "action": "set",
+    "target": "bomba",
+    "value": true,
+    "topic": "irrigacao01/command",
+    "status": "enviado",
+    "sentAt": "2026-11-06T00:23:11.814Z",
+    "sentAtMs": 1793924591814
+  }
+}
+
+
+$ curl -i "http://127.0.0.1:3000/api/devices/irrigacao01/commands/cmd-1793924591814-c6cc"
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{
+  "data": {
+    "requestId": "cmd-1793924591814-c6cc",
+    "deviceId": "irrigacao01",
+    "action": "set",
+    "target": "bomba",
+    "value": true,
+    "topic": "irrigacao01/command",
+    "status": "enviado",
+    "sentAt": "2026-11-06T00:23:11.814Z",
+    "sentAtMs": 1793924591814
+  }
+}
+
+
+# 2 s depois
+$ curl -i "http://127.0.0.1:3000/api/devices/irrigacao01/commands/cmd-1793924591814-c6cc"
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{
+  "data": {
+    "requestId": "cmd-1793924591814-c6cc",
+    "deviceId": "irrigacao01",
+    "action": "set",
+    "target": "bomba",
+    "value": true,
+    "topic": "irrigacao01/command",
+    "status": "executado",
+    "sentAt": "2026-11-06T00:23:11.814Z",
+    "sentAtMs": 1793924591814,
+    "confirmedState": true,
+    "confirmedAt": "2026-11-06T00:23:12.841Z",
+    "latencyMs": 1027
+  }
+}
+
+
+# Desligar a bomba
+$ curl -i -X POST -H "Content-Type: application/json" -d '{"value":false}' "http://127.0.0.1:3000/api/devices/irrigacao01/commands"
+HTTP/1.1 202 Accepted
+Location: /api/devices/irrigacao01/commands/cmd-1793924594268-7145
+Content-Type: application/json; charset=utf-8
+
+{
+  "data": {
+    "requestId": "cmd-1793924594268-7145",
+    "deviceId": "irrigacao01",
+    "action": "set",
+    "target": "bomba",
+    "value": false,
+    "topic": "irrigacao01/command",
+    "status": "enviado",
+    "sentAt": "2026-11-06T00:23:14.268Z",
+    "sentAtMs": 1793924594268
+  }
+}
+
+
+$ curl -i "http://127.0.0.1:3000/api/devices/irrigacao01/commands/cmd-1793924594268-7145"
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{
+  "data": {
+    "requestId": "cmd-1793924594268-7145",
+    "deviceId": "irrigacao01",
+    "action": "set",
+    "target": "bomba",
+    "value": false,
+    "topic": "irrigacao01/command",
+    "status": "executado",
+    "sentAt": "2026-11-06T00:23:14.268Z",
+    "sentAtMs": 1793924594268,
+    "confirmedState": false,
+    "confirmedAt": "2026-11-06T00:23:15.285Z",
+    "latencyMs": 1017
+  }
+}
+
+

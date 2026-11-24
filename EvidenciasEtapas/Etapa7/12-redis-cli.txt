@@ -1,0 +1,36 @@
+redis> ZRANGE device:irrigacao01:commands -2 -1
+cmd-1793924591814-c6cc
+cmd-1793924594268-7145
+
+redis> HGETALL device:irrigacao01:command:cmd-1793924591814-c6cc
+requestId
+cmd-1793924591814-c6cc
+deviceId
+irrigacao01
+action
+set
+target
+bomba
+value
+true
+topic
+irrigacao01/command
+status
+executado
+sentAt
+2026-11-06T00:23:11.814Z
+sentAtMs
+1793924591814
+confirmedState
+true
+confirmedAt
+2026-11-06T00:23:12.841Z
+latencyMs
+1027
+
+redis> HMGET device:irrigacao01:state actuatorState desiredState commandStatus lastConfirmedRequestId
+false
+false
+executado
+cmd-1793924594268-7145
+

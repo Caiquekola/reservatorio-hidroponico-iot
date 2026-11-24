@@ -4,8 +4,10 @@ import path from "node:path";
 import readline from "node:readline";
 
 import {
+  COMMANDS_CHANNEL,
   REDIS_URL,
   conectarRedis,
+  assinarPedidosDeComando,
   salvarTelemetria,
   salvarEstadoAtuador,
   salvarDisponibilidade,
@@ -70,6 +72,16 @@ fs.mkdirSync(LOG_DIR, {
 const redis = await conectarRedis({
   aguardar: false
 });
+
+// Sem await: com o Redis fora do ar a assinatura fica
+// aguardando a conexão, sem travar o gateway.
+assinarPedidosDeComando(redis, tratarPedidoDaApi)
+  .then(() => {
+    console.log(`Canal de comandos da API assinado: ${COMMANDS_CHANNEL}`);
+  })
+  .catch((error) => {
+    console.error(`Falha ao assinar comandos da API: ${error.message}`);
+  });
 
 
 // ======================================================
@@ -329,12 +341,72 @@ async function enviarComando(deviceId, valor) {
     ]
   );
 
+  await publicarComando(deviceId, comando);
+}
+
+// Pedido da API: o comando já está gravado no Redis, e
+// aqui ele só é conferido e publicado no MQTT.
+async function tratarPedidoDaApi(texto) {
+
+  let pedido;
+
+  try {
+    pedido = JSON.parse(texto);
+  } catch {
+    pedido = null;
+  }
+
+  const comando = pedido?.comando;
+
+  if (
+    typeof pedido?.deviceId !== "string" ||
+    typeof comando?.requestId !== "string" ||
+    comando.action !== "set" ||
+    comando.target !== "bomba" ||
+    typeof comando.value !== "boolean"
+  ) {
+
+    registrarInvalida({
+      topic: COMMANDS_CHANNEL,
+      payload: texto,
+      erros: [
+        "Pedido de comando da API inválido."
+      ]
+    });
+
+    return;
+  }
+
+  console.log();
+  console.log(">>> COMANDO RECEBIDO DA API <<<");
+  console.log(`Device ID: ${pedido.deviceId}`);
+  console.log(`requestId: ${comando.requestId}`);
+
+  await publicarComando(pedido.deviceId, comando);
+}
+
+// Comando já registrado como "enviado": inicia o prazo
+// de confirmação e publica no MQTT.
+async function publicarComando(deviceId, comando) {
+
+  const topico = `${deviceId}/command`;
+
+  const valor = comando.value;
+
   const timer = setTimeout(
     () => tratarSemConfirmacao(deviceId, comando.requestId),
     COMMAND_TIMEOUT_MS
   );
 
   comandosPendentes.set(comando.requestId, timer);
+
+  // Publicar desconectado deixaria o comando na fila e a
+  // bomba seria acionada minutos depois, quando o broker
+  // voltasse. O prazo acima marca sem_confirmacao.
+  if (!client.connected) {
+    console.error("!!! Broker MQTT indisponível: comando não publicado.");
+    return;
+  }
 
   try {
 
@@ -403,12 +475,17 @@ async function tratarConfirmacao(
     () => salvarEstadoAtuador(redis, {
       topic,
       deviceId,
-      mensagem
+      mensagem,
+      retained
     }),
     [
       `HSET  device:${deviceId}:state actuatorState=${mensagem.state}`,
-      `HSET  device:${deviceId}:presence`,
-      `SETEX device:${deviceId}:heartbeat`
+
+      // Mensagem retida não conta como contato
+      ...(retained ? [] : [
+        `HSET  device:${deviceId}:presence`,
+        `SETEX device:${deviceId}:heartbeat`
+      ])
     ]
   );
 

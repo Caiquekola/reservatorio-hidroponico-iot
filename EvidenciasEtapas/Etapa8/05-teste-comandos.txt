@@ -1,0 +1,167 @@
+
+========================================
+ 1) INICIANDO GATEWAY E DISPOSITIVO SIMULADO
+========================================
+-> gateway conectado ao broker e ao Redis
+-> dispositivo assinou irrigacao01/command
+-> estado inicial confirmado: actuatorState=false
+
+========================================
+ 2) GATEWAY ENVIA "on" -> DISPOSITIVO CONFIRMA
+========================================
+-> gateway publicou em irrigacao01/command (requestId cmd-1795562524260)
+
+--- Redis ANTES da confirmação ---
+HGETALL device:irrigacao01:command:cmd-1795562524260
+{
+  "requestId": "cmd-1795562524260",
+  "deviceId": "irrigacao01",
+  "action": "set",
+  "target": "bomba",
+  "value": true,
+  "topic": "irrigacao01/command",
+  "status": "enviado",
+  "sentAt": "2026-11-24T23:22:04.260Z",
+  "sentAtMs": 1795562524260
+}
+HGETALL device:irrigacao01:state (campos do atuador)
+{
+  "actuatorState": false,
+  "desiredState": true,
+  "commandStatus": "enviado",
+  "pendingRequestId": "cmd-1795562524260",
+  "actuatorUpdatedAt": "2026-11-24T23:22:03.915Z"
+}
+[OK]    Comando registrado como enviado  ->  status=enviado, value=true
+[OK]    actuatorState ainda não mudou (aguarda confirmação)  ->  actuatorState=false, desiredState=true
+-> dispositivo recebeu o comando, acionou a bomba e publicou em irrigacao01/state
+
+--- Redis DEPOIS da confirmação ---
+HGETALL device:irrigacao01:command:cmd-1795562524260
+{
+  "requestId": "cmd-1795562524260",
+  "deviceId": "irrigacao01",
+  "action": "set",
+  "target": "bomba",
+  "value": true,
+  "topic": "irrigacao01/command",
+  "status": "executado",
+  "sentAt": "2026-11-24T23:22:04.260Z",
+  "sentAtMs": 1795562524260,
+  "confirmedState": true,
+  "confirmedAt": "2026-11-24T23:22:05.276Z",
+  "latencyMs": 1016
+}
+HGETALL device:irrigacao01:state (campos do atuador)
+{
+  "actuatorState": true,
+  "desiredState": true,
+  "commandStatus": "executado",
+  "lastConfirmedRequestId": "cmd-1795562524260",
+  "actuatorUpdatedAt": "2026-11-24T23:22:05.276Z"
+}
+[OK]    Comando marcado como executado com o mesmo requestId  ->  status=executado, confirmedState=true, latência=1016 ms
+[OK]    actuatorState no Redis = estado confirmado pelo dispositivo  ->  actuatorState=true, lastConfirmedRequestId=cmd-1795562524260
+
+========================================
+ 3) GATEWAY ENVIA "off" -> DISPOSITIVO CONFIRMA
+========================================
+-> gateway publicou em irrigacao01/command (requestId cmd-1795562525527)
+
+--- Redis ANTES da confirmação ---
+HGETALL device:irrigacao01:command:cmd-1795562525527
+{
+  "requestId": "cmd-1795562525527",
+  "deviceId": "irrigacao01",
+  "action": "set",
+  "target": "bomba",
+  "value": false,
+  "topic": "irrigacao01/command",
+  "status": "enviado",
+  "sentAt": "2026-11-24T23:22:05.527Z",
+  "sentAtMs": 1795562525527
+}
+HGETALL device:irrigacao01:state (campos do atuador)
+{
+  "actuatorState": true,
+  "desiredState": false,
+  "commandStatus": "enviado",
+  "pendingRequestId": "cmd-1795562525527",
+  "lastConfirmedRequestId": "cmd-1795562524260",
+  "actuatorUpdatedAt": "2026-11-24T23:22:05.276Z"
+}
+[OK]    Comando registrado como enviado  ->  status=enviado, value=false
+[OK]    actuatorState ainda não mudou (aguarda confirmação)  ->  actuatorState=true, desiredState=false
+-> dispositivo recebeu o comando, acionou a bomba e publicou em irrigacao01/state
+
+--- Redis DEPOIS da confirmação ---
+HGETALL device:irrigacao01:command:cmd-1795562525527
+{
+  "requestId": "cmd-1795562525527",
+  "deviceId": "irrigacao01",
+  "action": "set",
+  "target": "bomba",
+  "value": false,
+  "topic": "irrigacao01/command",
+  "status": "executado",
+  "sentAt": "2026-11-24T23:22:05.527Z",
+  "sentAtMs": 1795562525527,
+  "confirmedState": false,
+  "confirmedAt": "2026-11-24T23:22:06.547Z",
+  "latencyMs": 1020
+}
+HGETALL device:irrigacao01:state (campos do atuador)
+{
+  "actuatorState": false,
+  "desiredState": false,
+  "commandStatus": "executado",
+  "lastConfirmedRequestId": "cmd-1795562525527",
+  "actuatorUpdatedAt": "2026-11-24T23:22:06.547Z"
+}
+[OK]    Comando marcado como executado com o mesmo requestId  ->  status=executado, confirmedState=false, latência=1020 ms
+[OK]    actuatorState no Redis = estado confirmado pelo dispositivo  ->  actuatorState=false, lastConfirmedRequestId=cmd-1795562525527
+
+========================================
+ 4) DISPOSITIVO OFFLINE: COMANDO SEM CONFIRMAÇÃO
+========================================
+-> Last Will recebido: presença=offline
+-> gateway publicou "on" (requestId cmd-1795562527043) com o dispositivo fora do ar
+HGETALL device:irrigacao01:command:cmd-1795562527043
+{
+  "requestId": "cmd-1795562527043",
+  "deviceId": "irrigacao01",
+  "action": "set",
+  "target": "bomba",
+  "value": true,
+  "topic": "irrigacao01/command",
+  "status": "sem_confirmacao",
+  "sentAt": "2026-11-24T23:22:07.043Z",
+  "sentAtMs": 1795562527043,
+  "timeoutAt": "2026-11-24T23:22:11.049Z"
+}
+HGETALL device:irrigacao01:state (campos do atuador)
+{
+  "actuatorState": false,
+  "desiredState": true,
+  "commandStatus": "sem_confirmacao",
+  "pendingRequestId": "cmd-1795562527043",
+  "lastConfirmedRequestId": "cmd-1795562525527",
+  "actuatorUpdatedAt": "2026-11-24T23:22:06.547Z"
+}
+[OK]    Comando sem confirmação ficou como sem_confirmacao  ->  status=sem_confirmacao
+[OK]    Estado da bomba continua o último CONFIRMADO (desligada), não o pedido  ->  actuatorState=false, desiredState=true, commandStatus=sem_confirmacao
+
+========================================
+ 5) ÚLTIMOS COMANDOS (ZRANGE device:irrigacao01:commands 0 2 REV)
+========================================
+┌─────────┬─────────────────────┬────────┬───────────────────┬────────────┬────────────┐
+│ (index) │ requestId           │ pedido │ status            │ confirmado │ latenciaMs │
+├─────────┼─────────────────────┼────────┼───────────────────┼────────────┼────────────┤
+│ 0       │ 'cmd-1795562527043' │ 'ON'   │ 'sem_confirmacao' │ '-'        │ '-'        │
+│ 1       │ 'cmd-1795562525527' │ 'OFF'  │ 'executado'       │ 'OFF'      │ 1020       │
+│ 2       │ 'cmd-1795562524260' │ 'ON'   │ 'executado'       │ 'ON'       │ 1016       │
+└─────────┴─────────────────────┴────────┴───────────────────┴────────────┴────────────┘
+
+========================================
+ RESULTADO: TODAS AS VERIFICAÇÕES PASSARAM
+========================================

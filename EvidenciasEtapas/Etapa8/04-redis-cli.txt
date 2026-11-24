@@ -1,0 +1,49 @@
+> HGETALL device:irrigacao01:command:cmd-1795562580912-edce
+requestId
+cmd-1795562580912-edce
+deviceId
+irrigacao01
+action
+set
+target
+bomba
+value
+false
+topic
+irrigacao01/command
+status
+executado
+sentAt
+2026-11-24T23:23:00.912Z
+sentAtMs
+1795562580912
+confirmedState
+false
+confirmedAt
+2026-11-24T23:23:03.429Z
+latencyMs
+2517
+
+> HMGET device:irrigacao01:state actuatorState desiredState commandStatus lastConfirmedRequestId
+false
+false
+executado
+cmd-1795562580912-edce
+
+> HGETALL device:irrigacao01:presence
+deviceId
+irrigacao01
+status
+online
+lastSeen
+2026-11-24T23:23:04.013Z
+lastSeenMs
+1795562584013
+lastTopic
+irrigacao01/telemetry
+offlineAt
+2026-11-24T23:21:17.107Z
+
+> TTL device:irrigacao01:heartbeat
+29
+

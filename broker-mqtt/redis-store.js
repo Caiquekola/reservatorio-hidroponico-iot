@@ -60,6 +60,11 @@ export const KEYS = {
 export const COMMANDS_MAX =
   Number(process.env.COMMANDS_MAX || 200);
 
+// Canal pub/sub pelo qual a API pede ao gateway que
+// publique um comando no MQTT.
+export const COMMANDS_CHANNEL =
+  process.env.COMMANDS_CHANNEL || "gateway:commands";
+
 // Ciclo de vida de um comando:
 //   enviado         -> publicado pelo gateway, sem confirmação
 //   executado       -> ESP32 confirmou o estado pedido
@@ -270,11 +275,41 @@ export async function registrarComandoEnviado(client, { deviceId, comando, topic
   await multi.exec();
 }
 
+// Pede ao gateway que publique um comando já registrado.
+// Devolve quantos gateways receberam o pedido: 0 significa
+// que nenhum está no ar e o comando não será publicado.
+export async function solicitarEnvioComando(client, { deviceId, comando }) {
+
+  return client.publish(
+    COMMANDS_CHANNEL,
+    JSON.stringify({ deviceId, comando })
+  );
+}
+
+// Assinar exige uma conexão exclusiva. O cliente refaz a
+// assinatura sozinho quando o Redis volta.
+export async function assinarPedidosDeComando(client, aoReceber) {
+
+  const assinante = client.duplicate();
+
+  assinante.on("error", () => {
+    // A conexão principal já registra as falhas do Redis
+  });
+
+  await assinante.connect();
+  await assinante.subscribe(COMMANDS_CHANNEL, aoReceber);
+
+  return assinante;
+}
+
 // Confirmação de estado do atuador (tópico {id}/state).
 // Se o requestId corresponder a um comando enviado pelo
 // gateway, o comando passa para "executado" (ou
 // "divergente"). Devolve o resultado da correlação.
-export async function salvarEstadoAtuador(client, { topic, deviceId, mensagem, receivedAt = new Date() }) {
+// Mensagens retidas (retain) são reentregues pelo broker
+// quando o gateway reinicia: não indicam contato recente
+// do dispositivo, que pode estar desligado.
+export async function salvarEstadoAtuador(client, { topic, deviceId, mensagem, retained = false, receivedAt = new Date() }) {
 
   const chaveComando =
     KEYS.command(deviceId, mensagem.requestId);
@@ -292,6 +327,12 @@ export async function salvarEstadoAtuador(client, { topic, deviceId, mensagem, r
     comando.status !== STATUS_COMANDO.enviado &&
     comando.status !== STATUS_COMANDO.semConfirmacao;
 
+  // Estado retido já conhecido: mantém o horário da
+  // confirmação original.
+  const jaConhecido =
+    retained &&
+    await client.hGet(KEYS.state(deviceId), "lastRequestId") === mensagem.requestId;
+
   let status = null;
   let latenciaMs = null;
 
@@ -305,7 +346,7 @@ export async function salvarEstadoAtuador(client, { topic, deviceId, mensagem, r
     actuator: mensagem.actuator,
     actuatorState: mensagem.state,
     lastRequestId: mensagem.requestId,
-    actuatorUpdatedAt: receivedAt.toISOString()
+    actuatorUpdatedAt: jaConhecido ? undefined : receivedAt.toISOString()
   }));
 
   if (correlacionado && !jaConfirmado) {
@@ -334,7 +375,9 @@ export async function salvarEstadoAtuador(client, { topic, deviceId, mensagem, r
     multi.hDel(KEYS.state(deviceId), "pendingRequestId");
   }
 
-  registrarContato(multi, deviceId, receivedAt, topic);
+  if (!retained) {
+    registrarContato(multi, deviceId, receivedAt, topic);
+  }
 
   await multi.exec();
 
@@ -451,6 +494,13 @@ export async function listarDispositivos(client) {
   const ids = await client.sMembers(KEYS.devices());
 
   return ids.sort();
+}
+
+export async function dispositivoExiste(client, deviceId) {
+
+  return Boolean(
+    await client.sIsMember(KEYS.devices(), deviceId)
+  );
 }
 
 export async function consultarEstado(client, deviceId) {

@@ -1,0 +1,149 @@
+# Com a API rodando: docker stop redis-hidroponia
+$ curl -i "http://127.0.0.1:3000/api/health"
+HTTP/1.1 503 Service Unavailable
+Content-Type: application/json; charset=utf-8
+
+{
+  "error": {
+    "code": "REDIS_INDISPONIVEL",
+    "message": "Serviço de dados indisponível no momento."
+  }
+}
+
+
+$ curl -i "http://127.0.0.1:3000/api/devices/irrigacao01/state"
+HTTP/1.1 503 Service Unavailable
+Content-Type: application/json; charset=utf-8
+
+{
+  "error": {
+    "code": "REDIS_INDISPONIVEL",
+    "message": "Serviço de dados indisponível no momento."
+  }
+}
+
+
+$ curl -i "http://127.0.0.1:3000/api/devices/irrigacao01/history"
+HTTP/1.1 503 Service Unavailable
+Content-Type: application/json; charset=utf-8
+
+{
+  "error": {
+    "code": "REDIS_INDISPONIVEL",
+    "message": "Serviço de dados indisponível no momento."
+  }
+}
+
+
+$ curl -i "http://127.0.0.1:3000/api/devices/irrigacao01/presence"
+HTTP/1.1 503 Service Unavailable
+Content-Type: application/json; charset=utf-8
+
+{
+  "error": {
+    "code": "REDIS_INDISPONIVEL",
+    "message": "Serviço de dados indisponível no momento."
+  }
+}
+
+
+$ curl -i -X POST -H "Content-Type: application/json" -d '{"value":true}' "http://127.0.0.1:3000/api/devices/irrigacao01/commands"
+HTTP/1.1 503 Service Unavailable
+Content-Type: application/json; charset=utf-8
+
+{
+  "error": {
+    "code": "REDIS_INDISPONIVEL",
+    "message": "Serviço de dados indisponível no momento."
+  }
+}
+
+
+# docker start redis-hidroponia (sem reiniciar a API nem o gateway)
+$ curl -i "http://127.0.0.1:3000/api/health"
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{
+  "data": {
+    "status": "ok",
+    "redis": "conectado",
+    "uptimeS": 73
+  }
+}
+
+
+$ curl -i "http://127.0.0.1:3000/api/devices/irrigacao01/state"
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{
+  "data": {
+    "deviceId": "irrigacao01",
+    "sensor": "ultrassonico",
+    "valid": true,
+    "value": 51.6,
+    "unit": "cm",
+    "sequence": 3,
+    "uptimeMs": 1793924642871,
+    "wifiRssi": -51,
+    "actuatorState": false,
+    "updatedAt": "2026-11-06T00:24:02.874Z",
+    "topic": "irrigacao01/telemetry",
+    "actuator": "bomba_simulada",
+    "lastRequestId": "startup",
+    "actuatorUpdatedAt": "2026-11-06T00:23:45.263Z",
+    "desiredState": true,
+    "commandStatus": "sem_confirmacao",
+    "commandSentAt": "2026-11-06T00:23:20.666Z",
+    "lastConfirmedRequestId": "cmd-1793924594268-7145",
+    "commandConfirmedAt": "2026-11-06T00:23:15.285Z",
+    "durationUs": 2915,
+    "pendingRequestId": "cmd-1793924600666-cffe"
+  }
+}
+
+
+# Comando depois da volta: o gateway refez a assinatura do canal
+$ curl -i -X POST -H "Content-Type: application/json" -d '{"value":false}' "http://127.0.0.1:3000/api/devices/irrigacao01/commands"
+HTTP/1.1 202 Accepted
+Location: /api/devices/irrigacao01/commands/cmd-1793924647496-ee51
+Content-Type: application/json; charset=utf-8
+
+{
+  "data": {
+    "requestId": "cmd-1793924647496-ee51",
+    "deviceId": "irrigacao01",
+    "action": "set",
+    "target": "bomba",
+    "value": false,
+    "topic": "irrigacao01/command",
+    "status": "enviado",
+    "sentAt": "2026-11-06T00:24:07.496Z",
+    "sentAtMs": 1793924647496
+  }
+}
+
+
+$ curl -i "http://127.0.0.1:3000/api/devices/irrigacao01/commands/cmd-1793924647496-ee51"
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{
+  "data": {
+    "requestId": "cmd-1793924647496-ee51",
+    "deviceId": "irrigacao01",
+    "action": "set",
+    "target": "bomba",
+    "value": false,
+    "topic": "irrigacao01/command",
+    "status": "executado",
+    "sentAt": "2026-11-06T00:24:07.496Z",
+    "sentAtMs": 1793924647496,
+    "confirmedState": false,
+    "confirmedAt": "2026-11-06T00:24:08.526Z",
+    "latencyMs": 1030
+  }
+}
+
+
