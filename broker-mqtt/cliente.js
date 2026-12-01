@@ -1,7 +1,14 @@
+import { credenciaisGateway } from "./config.js";
+
 import mqtt from "mqtt";
 import readline from "node:readline";
 
-const BROKER = "mqtt://127.0.0.1:1883";
+// Ferramenta de diagnóstico da Entrega 3. Com o broker
+// autenticado (Entrega 9), só o usuário do gateway pode
+// publicar em {id}/command, então ela usa essas
+// credenciais. Comandos enviados por aqui não ficam
+// registrados no Redis: no uso normal, prefira o painel.
+const BROKER = process.env.MQTT_URL || "mqtt://127.0.0.1:1883";
 
 const BASE =
   "irrigacao01";
@@ -19,7 +26,8 @@ const TOPIC_AVAILABILITY =
   `${BASE}/availability`;
 
 const client = mqtt.connect(BROKER, {
-  clientId: "cliente-node-entrega3"
+  clientId: "cliente-node-entrega3",
+  ...credenciaisGateway()
 });
 
 client.on("connect", () => {
@@ -28,7 +36,9 @@ client.on("connect", () => {
   console.log(" CLIENTE MQTT CONECTADO");
   console.log("=================================");
 
-  client.subscribe(`${BASE}/#`, {
+  // A ACL do broker não libera "#": os tópicos são
+  // assinados um a um.
+  client.subscribe([TOPIC_TELEMETRY, TOPIC_STATE, TOPIC_AVAILABILITY], {
     qos: 1
   }, (error) => {
 
@@ -42,7 +52,7 @@ client.on("connect", () => {
     }
 
     console.log(
-      `Observando: ${BASE}/#`
+      `Observando: ${BASE}/telemetry, /state e /availability`
     );
   });
 

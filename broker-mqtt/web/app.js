@@ -619,7 +619,10 @@ async function enviarComando(valor) {
 
     const comando = await api(`${BASE}/commands`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${$("chave").value.trim()}`
+      },
       body: JSON.stringify({ value: valor })
     });
 
@@ -645,7 +648,13 @@ async function enviarComando(valor) {
 
   } catch (erro) {
 
+    if (erro.code === "NAO_AUTORIZADO") {
+      $("chave").focus();
+    }
+
     const mensagens = {
+      NAO_AUTORIZADO: "Chave de acesso inválida: informe a chave para ligar ou desligar a bomba.",
+      COMANDOS_FREQUENTES: "Muitos comandos seguidos: aguarde um instante e tente de novo.",
       DISPOSITIVO_OFFLINE: "Dispositivo offline: o comando não foi enviado.",
       GATEWAY_INDISPONIVEL: "Gateway indisponível: o comando não chegou ao dispositivo.",
       REDIS_INDISPONIVEL: "Banco de dados indisponível: tente novamente em instantes.",
@@ -693,6 +702,22 @@ async function aguardarConfirmacao(requestId) {
 texto("device-id", DEVICE_ID);
 texto("intervalo", INTERVALO_MS / 1000);
 document.title = `${DEVICE_ID} · Reservatório Hidropônico`;
+
+// A chave fica só nesta aba (sessionStorage): some ao
+// fechar o navegador e não vai para o código do painel.
+try {
+  $("chave").value = sessionStorage.getItem("chave-api") ?? "";
+} catch {
+  // armazenamento bloqueado: a chave é digitada a cada vez
+}
+
+$("chave").addEventListener("input", () => {
+  try {
+    sessionStorage.setItem("chave-api", $("chave").value.trim());
+  } catch {
+    // ignorado
+  }
+});
 
 $("btn-ligar").addEventListener("click", () => enviarComando(true));
 $("btn-desligar").addEventListener("click", () => enviarComando(false));

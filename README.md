@@ -42,6 +42,8 @@ API Node.js / Express
  Sistema Web (HTML/CSS/JS)
 ```
 
+O diagrama final, com portas, papéis e proteções de cada camada, está em [`docs/entrega9-integracao.md`](docs/entrega9-integracao.md#1-arquitetura-final).
+
 ### Fluxo de telemetria
 
 ```text
@@ -105,7 +107,11 @@ ESP32 → Broker MQTT ({id}/state) → Gateway → Redis → API → Sistema Web
 - [x] API HTTP/JSON de consulta (estado, histórico e presença);
 - [x] painel web (estado, histórico, presença e controle da bomba);
 - [x] indicador online/offline no painel;
-- [ ] autenticação básica;
+- [x] autenticação no broker MQTT (usuário e senha) e ACL por dispositivo;
+- [x] chave de acesso para os comandos da API e do painel;
+- [x] credenciais fora do código (`.env` e `secrets.h`), Redis com senha;
+- [x] validação dos comandos em todas as camadas e limite de frequência;
+- [x] teste automatizado de integração, segurança e falhas (68 verificações);
 - [ ] conversão da distância em percentual de nível.
 
 ## Tópicos MQTT
@@ -120,6 +126,8 @@ O identificador do dispositivo é o primeiro nível do tópico. Os tópicos atua
 | `irrigacao01/availability` | ESP32/broker → gateway | sim | `online` ou `offline` (texto; `offline` é o Last Will) |
 
 O gateway assina `+/telemetry`, `+/state` e `+/availability`, ou seja, aceita qualquer dispositivo, e publica em `{id}/command`.
+
+O broker exige usuário e senha e aplica uma ACL: o dispositivo entra com o usuário igual ao seu `deviceId` e só publica e assina os tópicos `{deviceId}/...`. Somente o usuário do gateway pode publicar em `{id}/command`.
 
 ### Telemetria: `irrigacao01/telemetry`
 
@@ -206,20 +214,18 @@ Implementada em `broker-mqtt/api.js`. A documentação completa, com exemplos, e
 | GET | `/api/devices/irrigacao01/history` | Retorna o histórico (`limit`, `from`, `to`) |
 | GET | `/api/devices/irrigacao01/presence` | Retorna presença e último contato |
 | GET | `/api/health` | Retorna a situação da API e do Redis |
-| POST | `/api/devices/irrigacao01/commands` | Envia comando para a bomba |
+| POST | `/api/devices/irrigacao01/commands` | Envia comando para a bomba (exige `Authorization: Bearer <API_TOKEN>`) |
 | GET | `/api/devices/irrigacao01/commands` | Lista os últimos comandos (`limit`) |
 | GET | `/api/devices/irrigacao01/commands/{requestId}` | Retorna a situação de um comando |
 
-As respostas são em JSON: `{ "data": ... }` em caso de sucesso e `{ "error": { "code", "message" } }` em caso de erro. Os códigos HTTP usados são 200, 202, 400, 404, 409, 500 e 503.
+As respostas são em JSON: `{ "data": ... }` em caso de sucesso e `{ "error": { "code", "message" } }` em caso de erro. Os códigos HTTP usados são 200, 202, 400, 401, 404, 409, 429, 500 e 503.
 
 O `POST` responde 202 porque o comando é aceito antes de ser executado. A API pede o envio ao gateway pelo canal Redis `gateway:commands`, e o resultado sai em `GET .../commands/{requestId}`.
 
-Exemplo de corpo para `POST /api/devices/irrigacao01/commands`:
+Exemplo de `POST /api/devices/irrigacao01/commands` (o corpo aceita apenas `value`):
 
-```json
-{
-  "value": true
-}
+```bash
+curl -X POST -H "Authorization: Bearer $API_TOKEN" -H "Content-Type: application/json"   -d "{\"value\": true}" http://127.0.0.1:3000/api/devices/irrigacao01/commands
 ```
 
 ## Estrutura do repositório
@@ -227,12 +233,16 @@ Exemplo de corpo para `POST /api/devices/irrigacao01/commands`:
 ```text
 reservatorio-hidroponico-iot/
 ├── WifiMQQT/
-│   └── WifiMQQT.ino            # firmware do ESP32 (Wi-Fi + MQTT + sensor + bomba)
+│   ├── WifiMQQT.ino            # firmware do ESP32 (Wi-Fi + MQTT + sensor + bomba)
+│   └── secrets.example.h       # modelo das credenciais (copiar para secrets.h, fora do Git)
 ├── testaresp/
 │   ├── testaresp.ino           # teste do Wi-Fi e do sensor (sem MQTT)
-│   └── Wifi.ino
+│   ├── Wifi.ino
+│   └── secrets.example.h
 ├── broker-mqtt/
-│   ├── broker.js               # broker MQTT (Aedes) na porta 1883
+│   ├── .env.example            # modelo das variáveis e segredos (copiar para .env, fora do Git)
+│   ├── config.js               # carrega o .env e as credenciais
+│   ├── broker.js               # broker MQTT (Aedes) com autenticação e ACL
 │   ├── gateway.js              # gateway: valida mensagens e grava no Redis
 │   ├── redis-store.js          # chaves e operações do Redis
 │   ├── api.js                  # API HTTP/JSON (também serve o painel web)
@@ -241,6 +251,7 @@ reservatorio-hidroponico-iot/
 │   ├── teste-persistencia.js   # teste ponta a ponta MQTT -> Redis
 │   ├── teste-comandos.js       # teste ponta a ponta comando -> confirmação -> Redis
 │   ├── teste-api.js            # teste ponta a ponta MQTT -> Redis -> API
+│   ├── teste-integracao.js     # integração, segurança e falhas em ambiente isolado
 │   ├── publisher.js            # dispositivo simulado (sem ESP32)
 │   ├── cliente.js              # cliente para enviar comandos à bomba
 │   ├── docker-compose.yml      # Redis local
@@ -251,68 +262,74 @@ reservatorio-hidroponico-iot/
 │   ├── entrega6-comandos.md    # comandos, confirmação e evidências da Entrega 6
 │   ├── entrega7-api.md         # API, erros e evidências da Entrega 7
 │   ├── entrega8-web.md         # sistema web e evidências da Entrega 8
+│   ├── entrega9-integracao.md  # arquitetura final, segurança, plano de testes e demonstração
 │   └── broker-mqtt.md          # explicação do broker Aedes
 ├── EvidenciasEtapas/
 │   ├── Etapa3/                 # prints de broker, cliente e comandos
 │   ├── Etapa5/                 # saídas da persistência no Redis
 │   ├── Etapa6/                 # comandos e confirmações (prints e relatório)
 │   ├── Etapa7/                 # consultas, comandos e erros da API (prints e relatório)
-│   └── Etapa8/                 # painel web (prints, logs e relatório)
+│   ├── Etapa8/                 # painel web (prints, logs e relatório)
+│   └── Etapa9/                 # teste de integração, segurança e falhas (logs e resumo)
 └── README.md
 ```
 
 ## Configuração
 
-### ESP32 (`WifiMQQT/WifiMQQT.ino`)
+As credenciais ficam **fora do código e fora do Git**. Detalhes em [`docs/entrega9-integracao.md`](docs/entrega9-integracao.md#2-segurança-aplicada).
 
-Antes de gravar o firmware, ajuste:
+### ESP32 (`WifiMQQT/secrets.h`)
+
+Copie `WifiMQQT/secrets.example.h` para `WifiMQQT/secrets.h` e preencha:
 
 ```cpp
-const char* ssid = "SUA_REDE";
-const char* senha = "SUA_SENHA";
-const char* MQTT_HOST = "IP_DO_COMPUTADOR_COM_O_BROKER";
+#define WIFI_SSID     "SUA_REDE"
+#define WIFI_PASSWORD "SUA_SENHA"
+#define MQTT_HOST_IP  "IP_DO_COMPUTADOR_COM_O_BROKER"
+#define MQTT_DEVICE_PASSWORD "mesmo valor do .env"
 ```
 
-### Gateway (variáveis de ambiente opcionais)
+O usuário MQTT do ESP32 é o próprio `DEVICE_ID` (`irrigacao01`).
 
-| Variável | Padrão |
-|---|---|
-| `MQTT_URL` | `mqtt://127.0.0.1:1883` |
-| `REDIS_URL` | `redis://127.0.0.1:6379` |
-| `HISTORY_MAX` | `1000` |
-| `PRESENCE_TTL_S` | `30` |
-| `DEVICE_ID` | `irrigacao01` (destino padrão dos comandos) |
-| `COMMAND_TIMEOUT_MS` | `10000` |
+### Broker, gateway, API e testes (`broker-mqtt/.env`)
 
-### API (variáveis de ambiente opcionais)
+Copie `broker-mqtt/.env.example` para `broker-mqtt/.env` e troque os segredos. Para gerar um valor aleatório:
 
-| Variável | Padrão |
-|---|---|
-| `API_PORT` | `3000` |
-| `API_HOST` | `127.0.0.1` |
-| `REDIS_URL` | `redis://127.0.0.1:6379` |
-
-No PowerShell:
-
-```powershell
-$env:REDIS_URL="redis://127.0.0.1:6379"; npm run gateway
+```bash
+node -e "console.log(require(\"crypto\").randomBytes(24).toString(\"base64url\"))"
 ```
+
+| Variável | Uso | Padrão |
+|---|---|---|
+| `MQTT_GATEWAY_USERNAME` / `MQTT_GATEWAY_PASSWORD` | Usuário do gateway (único que publica comandos) | `gateway` / obrigatória |
+| `MQTT_DEVICE_PASSWORD` | Senha dos dispositivos (usuário = `deviceId`) | obrigatória |
+| `MQTT_PORT` / `MQTT_URL` | Porta do broker / endereço usado pelos clientes | `1883` / `mqtt://127.0.0.1:1883` |
+| `REDIS_PASSWORD` / `REDIS_URL` | Senha do Redis (aplicada pelo `docker-compose.yml`) / conexão | obrigatória / `redis://127.0.0.1:6379` |
+| `API_TOKEN` | Chave dos comandos da API e do painel (mín. 16 caracteres) | obrigatória |
+| `API_HOST` / `API_PORT` | Endereço da API | `127.0.0.1` / `3000` |
+| `COMMAND_MIN_INTERVAL_MS` | Intervalo mínimo entre comandos ao mesmo dispositivo | `1000` |
+| `DEVICE_ID` | Dispositivo padrão dos comandos do gateway e do simulador | `irrigacao01` |
+| `COMMAND_TIMEOUT_MS` | Prazo para a confirmação do ESP32 | `10000` |
+| `HISTORY_MAX` / `PRESENCE_TTL_S` | Tamanho do histórico / validade do heartbeat | `1000` / `30` |
+
+Variáveis definidas no terminal têm prioridade sobre o `.env`. Se faltar um segredo obrigatório, o programa não sobe e informa qual é.
 
 ## Execução
 
 Todos os comandos abaixo são executados dentro de `broker-mqtt`.
 
-### 1. Dependências
+### 1. Dependências e configuração
 
 ```bash
 cd broker-mqtt
 npm install
+cp .env.example .env   # depois troque os segredos
 ```
 
 ### 2. Redis
 
 ```bash
-docker compose up -d
+docker compose up -d   # usa REDIS_PASSWORD do .env
 ```
 
 Sem Docker, use o Redis no WSL (`sudo apt install redis-server && redis-server`) ou o Memurai.
@@ -355,6 +372,7 @@ npm run consulta -- irrigacao01 comandos 5   # últimos comandos e status
 npm run teste                                # teste ponta a ponta MQTT -> Redis
 npm run teste-comandos                       # teste comando -> confirmação -> Redis
 npm run teste-api                            # teste MQTT -> Redis -> API (exige a API rodando)
+npm run teste-integracao                     # integração completa, segurança e falhas (ambiente isolado, exige Docker)
 ```
 
 ### 8. API
@@ -368,7 +386,7 @@ curl http://127.0.0.1:3000/api/devices/irrigacao01/state
 
 ### 9. Sistema web
 
-Com a API rodando, abra **http://127.0.0.1:3000/** no navegador. O painel mostra presença, leitura atual, histórico (gráfico e tabela) e comandos recentes, e tem os botões **Ligar** e **Desligar**. A bomba só muda na tela depois que o ESP32 confirma o comando. Detalhes em [`docs/entrega8-web.md`](docs/entrega8-web.md).
+Com a API rodando, abra **http://127.0.0.1:3000/** no navegador. Para ligar ou desligar a bomba, informe a chave (`API_TOKEN`) no campo **Chave de acesso**. O painel mostra presença, leitura atual, histórico (gráfico e tabela) e comandos recentes, e tem os botões **Ligar** e **Desligar**. A bomba só muda na tela depois que o ESP32 confirma o comando. Detalhes em [`docs/entrega8-web.md`](docs/entrega8-web.md).
 
 ## Etapas de desenvolvimento
 
@@ -380,14 +398,14 @@ Com a API rodando, abra **http://127.0.0.1:3000/** no navegador. O painel mostra
 | Entrega 6 | Comandos pelo gateway e confirmação no Redis | concluída |
 | Entrega 7 | API HTTP/JSON: estado, histórico, presença, comandos e erros | concluída |
 | Entrega 8 | Sistema web de monitoramento e controle | concluída |
-| Próximas | Testes finais e autenticação | pendente |
+| Entrega 9 | Integração final, segurança e testes de falha | concluída |
 
 ## Plano de testes
 
 | Teste | Resultado esperado | Situação |
 |---|---|---|
 | ESP32 conecta ao Wi-Fi | Endereço IP exibido no monitor serial | ok |
-| Wi-Fi é interrompido | ESP32 tenta reconectar automaticamente | implementado, falta evidência |
+| Wi-Fi é interrompido | ESP32 tenta reconectar automaticamente | ok (simulado no teste de integração; manual na demonstração) |
 | Telemetria é publicada | Mensagem JSON recebida no tópico correto | ok |
 | JSON inválido é enviado | Gateway rejeita e registra o erro | ok |
 | Comando de ligar é enviado | Atuador liga | ok |
@@ -410,18 +428,28 @@ Com a API rodando, abra **http://127.0.0.1:3000/** no navegador. O painel mostra
 | Comando é enviado pela API | API responde 202 e o comando chega a `executado` | ok |
 | Comando para dispositivo offline | API responde 409 | ok |
 | Gateway fica indisponível | API responde 503 ao comando | ok |
+| Cliente MQTT sem senha ou com senha errada | Broker recusa a conexão | ok |
+| Dispositivo tenta usar tópicos de outro | Broker nega (ACL) e encerra a conexão | ok |
+| Dispositivo tenta publicar comando | Broker nega: só o gateway publica comandos | ok |
+| Comando sem chave ou com chave errada | API responde 401 e nada chega ao ESP32 | ok |
+| Comando com campos extras ou corpo grande | API responde 400 | ok |
+| Comandos em rajada | API responde 429 | ok |
+| Broker cai e volta | Gateway e ESP32 reconectam sozinhos | ok |
+| API cai e volta | Telemetria continua sendo gravada | ok |
+
+O plano completo, com o resultado de cada verificação (68/68), está em [`docs/entrega9-integracao.md`](docs/entrega9-integracao.md#4-plano-de-testes-executado).
 
 ## Segurança
 
-- não armazenar credenciais diretamente no código;
-- utilizar `.env` e `.env.example`;
-- validar todas as mensagens recebidas;
-- limitar os valores aceitos nos comandos;
-- proteger as rotas de controle;
-- não publicar senhas ou tokens no GitHub;
-- utilizar autenticação no broker quando disponível.
+- credenciais fora do código: `broker-mqtt/.env` e `WifiMQQT/secrets.h`, ambos no `.gitignore`, com os modelos `.env.example` e `secrets.example.h`;
+- broker MQTT com usuário e senha e ACL por papel: cada dispositivo só usa `{deviceId}/...`, e só o gateway publica comandos;
+- Redis com senha e porta acessível apenas na própria máquina;
+- comandos da API protegidos por chave (`Authorization: Bearer`), conferida antes de qualquer consulta;
+- validação dos comandos na API, no gateway e no ESP32, com limite de frequência;
+- cabeçalhos de segurança no painel (CSP, `nosniff`, `X-Frame-Options`);
+- senhas mascaradas nos logs.
 
-> Ponto em aberto: hoje as credenciais de Wi-Fi e MQTT do ESP32 estão no próprio `.ino`.
+> As credenciais do Wi-Fi que estavam nos `.ino` ainda aparecem no histórico do Git: troque a senha do hotspot.
 
 ## Limitações atuais
 
@@ -429,10 +457,13 @@ Com a API rodando, abra **http://127.0.0.1:3000/** no navegador. O painel mostra
 - apenas um sensor principal;
 - nível informado como distância (cm), ainda sem conversão para percentual;
 - controle simples de ligar e desligar;
-- broker sem autenticação;
+- MQTT e HTTP sem TLS (somente rede local);
+- uma senha compartilhada pelos dispositivos e uma chave única para a API;
 - automação baseada inicialmente em regras simples.
 
 ## Trabalhos futuros
+
+- MQTTS e HTTPS (TLS), senha por dispositivo e usuários com login no painel;
 
 - suporte a vários reservatórios;
 - gráfico em tempo real com WebSocket ou SSE;

@@ -8,6 +8,8 @@
 //   node teste-persistencia.js
 // ======================================================
 
+import { credenciaisDispositivo } from "./config.js";
+
 import mqtt from "mqtt";
 
 import {
@@ -71,6 +73,7 @@ const redis = await conectarRedis({
 // ao do ESP32 (offline, retido, QoS 1).
 const dispositivo = mqtt.connect(BROKER, {
   clientId: `${DEVICE_ID}-teste`,
+  ...credenciaisDispositivo(DEVICE_ID),
   reconnectPeriod: 0,
   will: {
     topic: T.availability,

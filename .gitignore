@@ -17,3 +17,6 @@ broker-mqtt/logs/*
 Thumbs.db
 .vscode/
 .idea/
+
+# Credenciais do ESP32 (modelo: secrets.example.h)
+secrets.h

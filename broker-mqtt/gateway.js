@@ -1,3 +1,9 @@
+// Primeiro import: carrega o .env antes dos demais módulos
+import {
+  ID_VALIDO,
+  credenciaisGateway
+} from "./config.js";
+
 import mqtt from "mqtt";
 import fs from "node:fs";
 import path from "node:path";
@@ -88,8 +94,20 @@ assinarPedidosDeComando(redis, tratarPedidoDaApi)
 // CONEXÃO COM O BROKER MQTT
 // ======================================================
 
+// Credenciais do .env (Entrega 9): o broker só aceita
+// comandos publicados com o usuário do gateway.
 const client = mqtt.connect(BROKER, {
-  clientId: CLIENT_ID
+  clientId: CLIENT_ID,
+  ...credenciaisGateway(),
+  reconnectPeriod: 2000
+});
+
+client.on("reconnect", () => {
+  console.warn("Reconectando ao broker MQTT...");
+});
+
+client.on("offline", () => {
+  console.warn("!!! Broker MQTT indisponível: gateway offline, tentando reconectar.");
 });
 
 client.on("connect", () => {
@@ -297,6 +315,11 @@ entrada.on("line", async (linha) => {
     return;
   }
 
+  if (!ID_VALIDO.test(deviceId)) {
+    console.log("deviceId inválido: use letras, números, '_', '-' ou '.'.");
+    return;
+  }
+
   if (comando === "on" || comando === "off") {
     await enviarComando(deviceId, comando === "on");
   } else if (comando === "estado") {
@@ -358,9 +381,14 @@ async function tratarPedidoDaApi(texto) {
 
   const comando = pedido?.comando;
 
+  // Conferido de novo aqui (defesa em profundidade): um
+  // deviceId com "/" ou "+" mudaria o tópico publicado.
   if (
     typeof pedido?.deviceId !== "string" ||
+    !ID_VALIDO.test(pedido.deviceId) ||
     typeof comando?.requestId !== "string" ||
+    !ID_VALIDO.test(comando.requestId) ||
+    Object.keys(comando).length !== 4 ||
     comando.action !== "set" ||
     comando.target !== "bomba" ||
     typeof comando.value !== "boolean"

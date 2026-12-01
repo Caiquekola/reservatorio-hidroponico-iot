@@ -157,6 +157,23 @@ h2 { margin: 0 0 12px; font-size: 1rem; color: var(--suave); font-weight: 600; }
 .dados dt { color: var(--suave); }
 .dados dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
+.chave {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+  font-size: 0.875rem;
+  color: var(--suave);
+}
+.chave input {
+  padding: 8px 10px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  font: inherit;
+  color: var(--texto);
+  background: var(--cartao);
+}
+.chave input:focus-visible { outline: 3px solid var(--linha); outline-offset: 1px; }
+
 .botoes { display: flex; gap: 10px; margin-top: 14px; }
 .btn {
   flex: 1;

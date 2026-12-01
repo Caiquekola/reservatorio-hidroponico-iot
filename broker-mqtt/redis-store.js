@@ -6,10 +6,20 @@
 // pelo gateway e pelo script de consulta.
 // ======================================================
 
+// Carrega o .env (Entrega 9) antes de ler process.env
+import "./config.js";
+
 import { createClient } from "redis";
 
-export const REDIS_URL =
+// Pode conter a senha do Redis (redis://:senha@host:porta)
+const REDIS_URL_CONEXAO =
   process.env.REDIS_URL || "redis://127.0.0.1:6379";
+
+// Versão para logs e telas, com a senha mascarada
+export const REDIS_URL = REDIS_URL_CONEXAO.replace(
+  /\/\/([^@/]*)@/,
+  (_, credenciais) => `//${credenciais.includes(":") ? credenciais.split(":")[0] + ":***" : "***"}@`
+);
 
 // Quantidade máxima de leituras mantidas no histórico
 // de cada dispositivo (as mais antigas são descartadas).
@@ -88,7 +98,7 @@ export const STATUS_COMANDO = {
 export async function conectarRedis({ log = console, aguardar = true } = {}) {
 
   const client = createClient({
-    url: REDIS_URL,
+    url: REDIS_URL_CONEXAO,
     socket: {
       // Reconexão com espera crescente, limitada a 5 s
       reconnectStrategy: (tentativas) =>

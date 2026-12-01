@@ -1,0 +1,907 @@
+
+######## 2026-12-01T20:41:16.565Z gateway iniciado ########
+Redis conectado: redis://:***@127.0.0.1:16390
+Canal de comandos da API assinado: gateway:commands
+========================================
+ GATEWAY MQTT + REDIS INICIADO
+========================================
+Broker: mqtt://127.0.0.1:18830
+Redis: redis://:***@127.0.0.1:16390
+Client ID: gateway-node-iot3
+Tópico assinado: +/telemetry
+Tópico assinado: +/state
+Tópico assinado: +/availability
+Aguardando mensagens...
+
+Comandos do gateway (digite e tecle Enter):
+  on  [deviceId]    -> ligar a bomba
+  off [deviceId]    -> desligar a bomba
+  estado [deviceId] -> estado salvo no Redis
+  (deviceId padrão: irrigacao01)
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/availability
+Dispositivo identificado: irrigacao01
+
+>>> DISPONIBILIDADE <<<
+Device ID: irrigacao01
+Status: ONLINE
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/state
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Atuador: bomba_simulada -> DESLIGADO
+Persistido no Redis (disponibilidade):
+  HSET  device:irrigacao01:presence status=online
+  SETEX device:irrigacao01:heartbeat
+Persistido no Redis (estado do atuador):
+  HSET  device:irrigacao01:state actuatorState=false
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+Estado informado pelo dispositivo (requestId startup): não corresponde a comando do gateway.
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Sensor: ultrassonico
+Valor: 40.7 cm
+Sequência: 1
+RSSI: -55 dBm
+Persistido no Redis (telemetria):
+  HSET  device:irrigacao01:state
+  ZADD  device:irrigacao01:history
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Sensor: ultrassonico
+Valor: 41.4 cm
+Sequência: 2
+RSSI: -55 dBm
+Persistido no Redis (telemetria):
+  HSET  device:irrigacao01:state
+  ZADD  device:irrigacao01:history
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Sensor: ultrassonico
+Valor: 42.1 cm
+Sequência: 3
+RSSI: -55 dBm
+Persistido no Redis (telemetria):
+  HSET  device:irrigacao01:state
+  ZADD  device:irrigacao01:history
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+>>> COMANDO RECEBIDO DA API <<<
+Device ID: irrigacao01
+requestId: cmd-1796157683070-23d4
+
+========================================
+ COMANDO PUBLICADO PELO GATEWAY
+========================================
+Tópico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":true,"requestId":"cmd-1796157683070-23d4"}
+Bomba: LIGAR | aguardando confirmação (3 s)
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/state
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Atuador: bomba_simulada -> LIGADO
+Persistido no Redis (estado do atuador):
+  HSET  device:irrigacao01:state actuatorState=true
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+>>> CONFIRMAÇÃO DE COMANDO <<<
+requestId: cmd-1796157683070-23d4
+Pedido: LIGAR | confirmado: LIGADA
+Status: EXECUTADO | latência: 13 ms
+  HSET  device:irrigacao01:command:cmd-1796157683070-23d4 status=executado
+  HSET  device:irrigacao01:state commandStatus=executado
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Sensor: ultrassonico
+Valor: 42.8 cm
+Sequência: 4
+RSSI: -55 dBm
+Persistido no Redis (telemetria):
+  HSET  device:irrigacao01:state
+  ZADD  device:irrigacao01:history
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+>>> COMANDO RECEBIDO DA API <<<
+Device ID: irrigacao01
+requestId: cmd-1796157684159-d576
+
+========================================
+ COMANDO PUBLICADO PELO GATEWAY
+========================================
+Tópico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":false,"requestId":"cmd-1796157684159-d576"}
+Bomba: DESLIGAR | aguardando confirmação (3 s)
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/state
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Atuador: bomba_simulada -> DESLIGADO
+Persistido no Redis (estado do atuador):
+  HSET  device:irrigacao01:state actuatorState=false
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+>>> CONFIRMAÇÃO DE COMANDO <<<
+requestId: cmd-1796157684159-d576
+Pedido: DESLIGAR | confirmado: DESLIGADA
+Status: EXECUTADO | latência: 9 ms
+  HSET  device:irrigacao01:command:cmd-1796157684159-d576 status=executado
+  HSET  device:irrigacao01:state commandStatus=executado
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Sensor: ultrassonico
+Valor: 43.5 cm
+Sequência: 5
+RSSI: -55 dBm
+Persistido no Redis (telemetria):
+  HSET  device:irrigacao01:state
+  ZADD  device:irrigacao01:history
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+>>> COMANDO RECEBIDO DA API <<<
+Device ID: irrigacao01
+requestId: cmd-1796157685298-62ee
+
+========================================
+ COMANDO PUBLICADO PELO GATEWAY
+========================================
+Tópico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":true,"requestId":"cmd-1796157685298-62ee"}
+Bomba: LIGAR | aguardando confirmação (3 s)
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/state
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Atuador: bomba_simulada -> LIGADO
+Persistido no Redis (estado do atuador):
+  HSET  device:irrigacao01:state actuatorState=true
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+>>> CONFIRMAÇÃO DE COMANDO <<<
+requestId: cmd-1796157685298-62ee
+Pedido: LIGAR | confirmado: LIGADA
+Status: EXECUTADO | latência: 8 ms
+  HSET  device:irrigacao01:command:cmd-1796157685298-62ee status=executado
+  HSET  device:irrigacao01:state commandStatus=executado
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM INVÁLIDA <<<
+- Payload não contém JSON válido.
+Registro salvo em logs/mensagens-invalidas.log (não persistido no Redis)
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM INVÁLIDA <<<
+- Quando valid=true, value deve ser numérico.
+Registro salvo em logs/mensagens-invalidas.log (não persistido no Redis)
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM INVÁLIDA <<<
+- deviceId da mensagem não corresponde ao tópico.
+Registro salvo em logs/mensagens-invalidas.log (não persistido no Redis)
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Sensor: ultrassonico
+Valor: 44.2 cm
+Sequência: 6
+RSSI: -55 dBm
+Persistido no Redis (telemetria):
+  HSET  device:irrigacao01:state
+  ZADD  device:irrigacao01:history
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/availability
+Dispositivo identificado: irrigacao01
+
+>>> DISPONIBILIDADE <<<
+Device ID: irrigacao01
+Status: OFFLINE
+Persistido no Redis (disponibilidade):
+  HSET  device:irrigacao01:presence status=offline
+  DEL   device:irrigacao01:heartbeat
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/availability
+Dispositivo identificado: irrigacao01
+
+>>> DISPONIBILIDADE <<<
+Device ID: irrigacao01
+Status: ONLINE
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/state
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Atuador: bomba_simulada -> LIGADO
+Persistido no Redis (disponibilidade):
+  HSET  device:irrigacao01:presence status=online
+  SETEX device:irrigacao01:heartbeat
+Persistido no Redis (estado do atuador):
+  HSET  device:irrigacao01:state actuatorState=true
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+Estado informado pelo dispositivo (requestId startup): não corresponde a comando do gateway.
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Sensor: ultrassonico
+Valor: 44.9 cm
+Sequência: 7
+RSSI: -55 dBm
+Persistido no Redis (telemetria):
+  HSET  device:irrigacao01:state
+  ZADD  device:irrigacao01:history
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+>>> COMANDO RECEBIDO DA API <<<
+Device ID: irrigacao01
+requestId: cmd-1796157688224-6b36
+
+========================================
+ COMANDO PUBLICADO PELO GATEWAY
+========================================
+Tópico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":false,"requestId":"cmd-1796157688224-6b36"}
+Bomba: DESLIGAR | aguardando confirmação (3 s)
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/state
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Atuador: bomba_simulada -> DESLIGADO
+Persistido no Redis (estado do atuador):
+  HSET  device:irrigacao01:state actuatorState=false
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+>>> CONFIRMAÇÃO DE COMANDO <<<
+requestId: cmd-1796157688224-6b36
+Pedido: DESLIGAR | confirmado: DESLIGADA
+Status: EXECUTADO | latência: 10 ms
+  HSET  device:irrigacao01:command:cmd-1796157688224-6b36 status=executado
+  HSET  device:irrigacao01:state commandStatus=executado
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Sensor: ultrassonico
+Valor: 45.6 cm
+Sequência: 8
+RSSI: -55 dBm
+Persistido no Redis (telemetria):
+  HSET  device:irrigacao01:state
+  ZADD  device:irrigacao01:history
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+>>> COMANDO RECEBIDO DA API <<<
+Device ID: irrigacao01
+requestId: cmd-1796157689327-1954
+
+========================================
+ COMANDO PUBLICADO PELO GATEWAY
+========================================
+Tópico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":true,"requestId":"cmd-1796157689327-1954"}
+Bomba: LIGAR | aguardando confirmação (3 s)
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Sensor: ultrassonico
+Valor: 46.3 cm
+Sequência: 9
+RSSI: -55 dBm
+Persistido no Redis (telemetria):
+  HSET  device:irrigacao01:state
+  ZADD  device:irrigacao01:history
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Sensor: ultrassonico
+Valor: 40 cm
+Sequência: 10
+RSSI: -55 dBm
+Persistido no Redis (telemetria):
+  HSET  device:irrigacao01:state
+  ZADD  device:irrigacao01:history
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Sensor: ultrassonico
+Valor: 40.7 cm
+Sequência: 11
+RSSI: -55 dBm
+Persistido no Redis (telemetria):
+  HSET  device:irrigacao01:state
+  ZADD  device:irrigacao01:history
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+>>> COMANDO SEM CONFIRMAÇÃO <<<
+Device ID: irrigacao01
+requestId: cmd-1796157689327-1954
+Nenhuma confirmação em 3 s: estado da bomba NÃO alterado.
+Persistido no Redis (prazo do comando):
+  HSET  device:irrigacao01:command:cmd-1796157689327-1954 status=sem_confirmacao
+Erro MQTT: read ECONNRESET
+!!! Broker MQTT indisponível: gateway offline, tentando reconectar.
+Reconectando ao broker MQTT...
+Erro MQTT: connect ECONNREFUSED 127.0.0.1:18830
+Reconectando ao broker MQTT...
+Erro MQTT: connect ECONNREFUSED 127.0.0.1:18830
+Reconectando ao broker MQTT...
+========================================
+ GATEWAY MQTT + REDIS INICIADO
+========================================
+Broker: mqtt://127.0.0.1:18830
+Redis: redis://:***@127.0.0.1:16390
+Client ID: gateway-node-iot3
+Tópico assinado: +/telemetry
+Tópico assinado: +/state
+Tópico assinado: +/availability
+Aguardando mensagens...
+
+Comandos do gateway (digite e tecle Enter):
+  on  [deviceId]    -> ligar a bomba
+  off [deviceId]    -> desligar a bomba
+  estado [deviceId] -> estado salvo no Redis
+  (deviceId padrão: irrigacao01)
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/state
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Atuador: bomba_simulada -> DESLIGADO
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/availability
+Dispositivo identificado: irrigacao01
+
+>>> DISPONIBILIDADE <<<
+Device ID: irrigacao01
+Status: ONLINE (mensagem retida)
+Persistido no Redis (disponibilidade):
+  HSET  device:irrigacao01:presence status=online
+  SETEX device:irrigacao01:heartbeat
+Persistido no Redis (estado do atuador):
+  HSET  device:irrigacao01:state actuatorState=false
+
+Estado informado pelo dispositivo (requestId startup, mensagem retida): não corresponde a comando do gateway.
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Sensor: ultrassonico
+Valor: 42.1 cm
+Sequência: 13
+RSSI: -55 dBm
+Persistido no Redis (telemetria):
+  HSET  device:irrigacao01:state
+  ZADD  device:irrigacao01:history
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+>>> COMANDO RECEBIDO DA API <<<
+Device ID: irrigacao01
+requestId: cmd-1796157699179-f290
+
+========================================
+ COMANDO PUBLICADO PELO GATEWAY
+========================================
+Tópico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":true,"requestId":"cmd-1796157699179-f290"}
+Bomba: LIGAR | aguardando confirmação (3 s)
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/state
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Atuador: bomba_simulada -> LIGADO
+Persistido no Redis (estado do atuador):
+  HSET  device:irrigacao01:state actuatorState=true
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+>>> CONFIRMAÇÃO DE COMANDO <<<
+requestId: cmd-1796157699179-f290
+Pedido: LIGAR | confirmado: LIGADA
+Status: EXECUTADO | latência: 7 ms
+  HSET  device:irrigacao01:command:cmd-1796157699179-f290 status=executado
+  HSET  device:irrigacao01:state commandStatus=executado
+
+######## 2026-12-01T20:41:39.461Z gateway encerrado (código null) ########
+
+######## 2026-12-01T20:41:42.317Z gateway iniciado ########
+Redis conectado: redis://:***@127.0.0.1:16390
+========================================
+ GATEWAY MQTT + REDIS INICIADO
+========================================
+Broker: mqtt://127.0.0.1:18830
+Redis: redis://:***@127.0.0.1:16390
+Client ID: gateway-node-iot3
+Tópico assinado: +/telemetry
+Tópico assinado: +/state
+Tópico assinado: +/availability
+Aguardando mensagens...
+
+Comandos do gateway (digite e tecle Enter):
+  on  [deviceId]    -> ligar a bomba
+  off [deviceId]    -> desligar a bomba
+  estado [deviceId] -> estado salvo no Redis
+  (deviceId padrão: irrigacao01)
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/state
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Atuador: bomba_simulada -> LIGADO
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/availability
+Dispositivo identificado: irrigacao01
+
+>>> DISPONIBILIDADE <<<
+Device ID: irrigacao01
+Status: ONLINE (mensagem retida)
+Canal de comandos da API assinado: gateway:commands
+Persistido no Redis (disponibilidade):
+  HSET  device:irrigacao01:presence status=online
+  SETEX device:irrigacao01:heartbeat
+Persistido no Redis (estado do atuador):
+  HSET  device:irrigacao01:state actuatorState=true
+
+Confirmação cmd-1796157699179-f290 já processada (mensagem retida): comando não alterado.
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Sensor: ultrassonico
+Valor: 45.6 cm
+Sequência: 18
+RSSI: -55 dBm
+Persistido no Redis (telemetria):
+  HSET  device:irrigacao01:state
+  ZADD  device:irrigacao01:history
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+>>> COMANDO RECEBIDO DA API <<<
+Device ID: irrigacao01
+requestId: cmd-1796157704175-4a4a
+
+========================================
+ COMANDO PUBLICADO PELO GATEWAY
+========================================
+Tópico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":false,"requestId":"cmd-1796157704175-4a4a"}
+Bomba: DESLIGAR | aguardando confirmação (3 s)
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/state
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Atuador: bomba_simulada -> DESLIGADO
+Persistido no Redis (estado do atuador):
+  HSET  device:irrigacao01:state actuatorState=false
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+>>> CONFIRMAÇÃO DE COMANDO <<<
+requestId: cmd-1796157704175-4a4a
+Pedido: DESLIGAR | confirmado: DESLIGADA
+Status: EXECUTADO | latência: 9 ms
+  HSET  device:irrigacao01:command:cmd-1796157704175-4a4a status=executado
+  HSET  device:irrigacao01:state commandStatus=executado
+Erro Redis: Socket closed unexpectedly
+Reconectando ao Redis...
+Erro Redis: Socket closed unexpectedly
+Erro Redis: Socket closed unexpectedly
+Reconectando ao Redis...
+Erro Redis: Socket closed unexpectedly
+Erro Redis: Socket closed unexpectedly
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Sensor: ultrassonico
+Valor: 46.3 cm
+Sequência: 19
+RSSI: -55 dBm
+!!! Falha ao persistir telemetria: Redis indisponível no momento.
+Reconectando ao Redis...
+Erro Redis: connect ECONNREFUSED 127.0.0.1:16390
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Sensor: ultrassonico
+Valor: 40 cm
+Sequência: 20
+RSSI: -55 dBm
+!!! Falha ao persistir telemetria: Redis indisponível no momento.
+Reconectando ao Redis...
+Erro Redis: connect ECONNREFUSED 127.0.0.1:16390
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Sensor: ultrassonico
+Valor: 40.7 cm
+Sequência: 21
+RSSI: -55 dBm
+!!! Falha ao persistir telemetria: Redis indisponível no momento.
+Reconectando ao Redis...
+Erro Redis: connect ECONNREFUSED 127.0.0.1:16390
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Sensor: ultrassonico
+Valor: 41.4 cm
+Sequência: 22
+RSSI: -55 dBm
+!!! Falha ao persistir telemetria: Redis indisponível no momento.
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Sensor: ultrassonico
+Valor: 42.1 cm
+Sequência: 23
+RSSI: -55 dBm
+!!! Falha ao persistir telemetria: Redis indisponível no momento.
+Reconectando ao Redis...
+Redis conectado: redis://:***@127.0.0.1:16390
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Sensor: ultrassonico
+Valor: 42.8 cm
+Sequência: 24
+RSSI: -55 dBm
+Persistido no Redis (telemetria):
+  HSET  device:irrigacao01:state
+  ZADD  device:irrigacao01:history
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+>>> COMANDO RECEBIDO DA API <<<
+Device ID: irrigacao01
+requestId: cmd-1796157710127-90a3
+
+========================================
+ COMANDO PUBLICADO PELO GATEWAY
+========================================
+Tópico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":true,"requestId":"cmd-1796157710127-90a3"}
+Bomba: LIGAR | aguardando confirmação (3 s)
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/state
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Atuador: bomba_simulada -> LIGADO
+Persistido no Redis (estado do atuador):
+  HSET  device:irrigacao01:state actuatorState=true
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+>>> CONFIRMAÇÃO DE COMANDO <<<
+requestId: cmd-1796157710127-90a3
+Pedido: LIGAR | confirmado: LIGADA
+Status: EXECUTADO | latência: 8 ms
+  HSET  device:irrigacao01:command:cmd-1796157710127-90a3 status=executado
+  HSET  device:irrigacao01:state commandStatus=executado
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Sensor: ultrassonico
+Valor: 43.5 cm
+Sequência: 25
+RSSI: -55 dBm
+Persistido no Redis (telemetria):
+  HSET  device:irrigacao01:state
+  ZADD  device:irrigacao01:history
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Sensor: ultrassonico
+Valor: 44.2 cm
+Sequência: 26
+RSSI: -55 dBm
+Persistido no Redis (telemetria):
+  HSET  device:irrigacao01:state
+  ZADD  device:irrigacao01:history
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Sensor: ultrassonico
+Valor: 44.9 cm
+Sequência: 27
+RSSI: -55 dBm
+Persistido no Redis (telemetria):
+  HSET  device:irrigacao01:state
+  ZADD  device:irrigacao01:history
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/telemetry
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Sensor: ultrassonico
+Valor: 45.6 cm
+Sequência: 28
+RSSI: -55 dBm
+Persistido no Redis (telemetria):
+  HSET  device:irrigacao01:state
+  ZADD  device:irrigacao01:history
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+>>> COMANDO RECEBIDO DA API <<<
+Device ID: irrigacao01
+requestId: cmd-1796157714764-a069
+
+========================================
+ COMANDO PUBLICADO PELO GATEWAY
+========================================
+Tópico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":false,"requestId":"cmd-1796157714764-a069"}
+Bomba: DESLIGAR | aguardando confirmação (3 s)
+
+========================================
+ NOVA MENSAGEM MQTT
+========================================
+Tópico: irrigacao01/state
+Dispositivo identificado: irrigacao01
+
+>>> MENSAGEM VÁLIDA <<<
+Device ID: irrigacao01
+Atuador: bomba_simulada -> DESLIGADO
+Persistido no Redis (estado do atuador):
+  HSET  device:irrigacao01:state actuatorState=false
+  HSET  device:irrigacao01:presence
+  SETEX device:irrigacao01:heartbeat
+
+>>> CONFIRMAÇÃO DE COMANDO <<<
+requestId: cmd-1796157714764-a069
+Pedido: DESLIGAR | confirmado: DESLIGADA
+Status: EXECUTADO | latência: 12 ms
+  HSET  device:irrigacao01:command:cmd-1796157714764-a069 status=executado
+  HSET  device:irrigacao01:state commandStatus=executado
+Erro MQTT: read ECONNRESET
+!!! Broker MQTT indisponível: gateway offline, tentando reconectar.
+
+######## 2026-12-01T20:41:54.818Z gateway encerrado (código null) ########

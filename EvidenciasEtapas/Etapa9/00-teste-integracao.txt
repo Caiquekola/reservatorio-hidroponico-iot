@@ -1,0 +1,156 @@
+
+==========================================================
+ 0. PREPARAÇÃO DO AMBIENTE ISOLADO
+==========================================================
+[20:41:16.220] Redis de teste no ar (container redis-teste-integracao, porta 16390, com senha)
+[20:41:16.564] broker no ar (porta 18830)
+[20:41:18.110] gateway no ar (MQTT e canal de comandos assinados)
+[20:41:19.700] API no ar (http://127.0.0.1:13000)
+[20:41:19.819] ESP32 simulado conectado com usuário = deviceId
+
+==========================================================
+ T01. TELEMETRIA PONTA A PONTA (ESP32 -> MQTT -> GATEWAY -> REDIS -> API)
+==========================================================
+[20:41:23.021] [OK]    Estado atual disponível na API com a última telemetria  ->  sequence=3 value=42.1 cm, em 3201 ms
+[20:41:23.021] [OK]    Leitura recente (atualizada há menos de 3 s)  ->  207 ms
+[20:41:23.028] [OK]    Histórico consultável, do mais recente ao mais antigo  ->  sequences 3, 2, 1 (total 3)
+[20:41:23.034] [OK]    Histórico por período (from/to)  ->  3 leituras no último minuto
+[20:41:23.039] [OK]    Presença online com último contato  ->  status=online, lastSeen=2026-12-01T20:41:22.814Z
+
+==========================================================
+ T02. CONTROLE REMOTO DO ATUADOR COM CONFIRMAÇÃO DO ESP32
+==========================================================
+[20:41:23.348] [OK]    POST ligar com chave: 202 Accepted e status inicial 'enviado'  ->  HTTP 202, requestId cmd-1796157683070-23d4
+[20:41:23.348] [OK]    ESP32 recebeu {action:set, target:bomba, value:true} com o mesmo requestId  ->  {"action":"set","target":"bomba","value":true,"requestId":"cmd-1796157683070-23d4"}
+[20:41:23.348] [OK]    Comando confirmado pelo ESP32: status 'executado'  ->  latência 13 ms
+[20:41:23.352] [OK]    Estado atual mostra a bomba ligada (actuatorState confirmado)  ->  actuatorState=true, commandStatus=executado
+[20:41:24.178] [OK]    Desligar: confirmado e estado volta a false  ->  latência 9 ms
+[20:41:24.184] [OK]    Histórico de comandos consultável  ->  off:executado, on:executado
+
+==========================================================
+ S01. SEGURANÇA: AUTENTICAÇÃO E ACL NO BROKER MQTT
+==========================================================
+[20:41:24.189] [OK]    Conexão sem usuário e senha é recusada  ->  Connection refused: Bad username or password
+[20:41:24.192] [OK]    Dispositivo com senha errada é recusado  ->  Connection refused: Bad username or password
+[20:41:24.194] [OK]    Usuário 'gateway' com a senha dos dispositivos é recusado  ->  Connection refused: Bad username or password
+[20:41:24.197] [OK]    Dispositivo não pode assinar a telemetria de todos (+/telemetry)  ->  SUBACK qos=128
+[20:41:25.212] [OK]    Dispositivo não pode publicar comando para outro (conexão encerrada)  ->  conexão encerrada=true, comandos recebidos pelo ESP32: 0
+[20:41:25.228] [OK]    Telemetria forjada em nome de outro dispositivo é bloqueada  ->  conexão encerrada=true, sequence antes=5
+[20:41:25.232] [OK]    Dispositivo não pode publicar nem no próprio tópico de comando (só o gateway)  ->  conexão encerrada=true
+
+==========================================================
+ S02. SEGURANÇA: ACESSO ÀS OPERAÇÕES DE CONTROLE NA API
+==========================================================
+[20:41:25.235] [OK]    POST /commands sem chave: 401 NAO_AUTORIZADO  ->  HTTP 401 NAO_AUTORIZADO
+[20:41:25.236] [OK]    POST /commands com chave errada: 401  ->  HTTP 401 NAO_AUTORIZADO
+[20:41:25.239] [OK]    Sem chave, nem a existência do dispositivo é revelada (401 antes do 404)  ->  HTTP 401
+[20:41:25.239] [OK]    ESP32 não recebeu nenhum comando das tentativas sem chave  ->  bomba=false
+[20:41:25.244] [OK]    Consultas continuam sem chave (somente leitura)  ->  GET state -> HTTP 200
+[20:41:25.253] [OK]    Painel servido com cabeçalhos de segurança (CSP, nosniff, frame DENY)  ->  default-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'
+
+==========================================================
+ S03. SEGURANÇA: VALIDAÇÃO DOS COMANDOS
+==========================================================
+[20:41:25.259] [OK]    Rejeita value como texto: 400  ->  HTTP 400 PARAMETRO_INVALIDO
+[20:41:25.263] [OK]    Rejeita value numérico: 400  ->  HTTP 400 PARAMETRO_INVALIDO
+[20:41:25.267] [OK]    Rejeita campo extra (tentar outro alvo): 400  ->  HTTP 400 PARAMETRO_INVALIDO
+[20:41:25.270] [OK]    Rejeita campo extra (action): 400  ->  HTTP 400 PARAMETRO_INVALIDO
+[20:41:25.274] [OK]    Rejeita corpo vazio: 400  ->  HTTP 400 PARAMETRO_INVALIDO
+[20:41:25.279] [OK]    Rejeita lista em vez de objeto: 400  ->  HTTP 400 PARAMETRO_INVALIDO
+[20:41:25.285] [OK]    Rejeita JSON malformado: 400  ->  HTTP 400
+[20:41:25.291] [OK]    Rejeita corpo acima de 1 KB: 400  ->  HTTP 400
+[20:41:25.292] [OK]    Rejeita deviceId com '/' (injeção de tópico): 400  ->  HTTP 400 PARAMETRO_INVALIDO
+[20:41:25.293] [OK]    Nenhum comando inválido chegou ao ESP32  ->  comandos recebidos no total: 2
+[20:41:25.311] [OK]    Comandos em rajada: o segundo recebe 429 COMANDOS_FREQUENTES  ->  1º HTTP 202, 2º HTTP 429 (Retry-After 1)
+[20:41:26.828] [OK]    Gateway descarta telemetria inválida (JSON, tipo, deviceId divergente)  ->  3 rejeitadas, registradas em logs/mensagens-invalidas.log do gateway
+
+==========================================================
+ F01. FALHA: ESP32 PERDE A CONEXÃO (Wi-Fi) E VOLTA
+==========================================================
+[20:41:26.833] ESP32 simulado: conexão derrubada sem DISCONNECT
+[20:41:27.105] [OK]    Last Will marca o dispositivo como offline  ->  em 272 ms, offlineAt=2026-12-01T20:41:26.836Z
+[20:41:27.111] [OK]    Comando para dispositivo offline: 409 DISPOSITIVO_OFFLINE  ->  HTTP 409
+[20:41:27.117] [OK]    Último estado confirmado da bomba é preservado  ->  actuatorState=true
+[20:41:27.384] [OK]    ESP32 reconecta sozinho e volta a ficar online  ->  em 266 ms (conexões: 2)
+[20:41:27.928] [OK]    Telemetria volta a chegar  ->  sequence 6 -> 7
+[20:41:28.501] [OK]    Comando executado após a reconexão  ->  latência 10 ms
+
+==========================================================
+ F02. FALHA: ESP32 NÃO CONFIRMA O COMANDO
+==========================================================
+[20:41:32.510] [OK]    Sem confirmação em 3 s: status 'sem_confirmacao'  ->  após 3175 ms
+[20:41:32.517] [OK]    actuatorState NÃO muda sem a confirmação  ->  bomba continua desligada no estado confirmado
+
+==========================================================
+ F03. FALHA: BROKER MQTT FICA INDISPONÍVEL E VOLTA
+==========================================================
+[20:41:32.528] broker derrubado (processo encerrado)
+[20:41:33.536] [OK]    Gateway continua em execução sem o broker  ->  processo ativo, tentando reconectar
+[20:41:36.451] [OK]    Sem contato por 5 s, o dispositivo aparece offline (heartbeat expira)  ->  reportedStatus=online, status=offline
+[20:41:36.458] [OK]    Comando é bloqueado enquanto não há comunicação (409)  ->  HTTP 409
+[20:41:36.462] [OK]    Consultas continuam funcionando (dados no Redis)  ->  HTTP 200
+[20:41:36.790] broker no ar (porta 18830)
+[20:41:39.169] [OK]    Gateway e ESP32 reconectam sozinhos e o dispositivo volta a online  ->  em 2379 ms após o broker voltar
+[20:41:39.174] [OK]    Telemetria volta a ser gravada  ->  sequence 11 -> 13
+[20:41:39.446] [OK]    Comando executado após a volta do broker  ->  latência 7 ms
+
+==========================================================
+ F04. FALHA: GATEWAY FICA INDISPONÍVEL E VOLTA
+==========================================================
+[20:41:39.461] gateway derrubado (processo encerrado)
+[20:41:40.301] [OK]    Comando com o gateway fora: 503 GATEWAY_INDISPONIVEL  ->  HTTP 503 GATEWAY_INDISPONIVEL
+[20:41:40.301] [OK]    ESP32 não recebeu comando e a bomba continua como estava  ->  bomba=true
+[20:41:43.631] gateway no ar (MQTT e canal de comandos assinados)
+[20:41:44.166] [OK]    Gateway reiniciado volta a gravar a telemetria  ->  sequence 13 -> 18 (leituras durante a queda não são gravadas)
+[20:41:44.171] [OK]    Dispositivo segue online após o gateway voltar
+[20:41:44.446] [OK]    Comando executado após a volta do gateway  ->  latência 9 ms
+
+==========================================================
+ F05. FALHA: REDIS FICA INDISPONÍVEL E VOLTA
+==========================================================
+[20:41:44.978] Redis parado (docker stop)
+[20:41:44.981] [OK]    API detecta a queda: /api/health 503 REDIS_INDISPONIVEL  ->  em 3 ms
+[20:41:44.982] [OK]    Consultas respondem 503 em JSON (sem travar)  ->  HTTP 503
+[20:41:45.280] [OK]    Comandos respondem 503 (nada é enviado sem registro)  ->  HTTP 503 REDIS_INDISPONIVEL
+[20:41:47.286] [OK]    Gateway e API continuam em execução e registram a falha  ->  ver gateway.txt e logs/falhas-redis.log
+[20:41:47.729] Redis iniciado novamente (docker start)
+[20:41:49.834] [OK]    API volta sozinha: /api/health 200  ->  em 2105 ms
+[20:41:50.114] [OK]    Gateway volta a gravar telemetria  ->  sequence 18 -> 24
+[20:41:50.121] [OK]    Histórico anterior preservado (appendonly)  ->  13 leituras antes, 14 depois
+[20:41:50.409] [OK]    Comando executado após a volta do Redis  ->  latência 8 ms
+
+==========================================================
+ F06. FALHA: API FICA INDISPONÍVEL E VOLTA
+==========================================================
+[20:41:50.433] api derrubado (processo encerrado)
+[20:41:50.435] [OK]    Sem a API, o painel não conecta (o painel mostra 'API indisponível')  ->  ECONNREFUSED
+[20:41:54.719] API no ar (http://127.0.0.1:13000)
+[20:41:54.732] [OK]    Telemetria continuou sendo gravada durante a queda da API  ->  14 -> 18 leituras
+[20:41:54.782] [OK]    Comando executado após a volta da API  ->  latência 12 ms
+
+==========================================================
+ T03. SISTEMA COMPLETO APÓS TODAS AS FALHAS
+==========================================================
+[20:41:54.796] [OK]    Tudo no ar: API, Redis, dispositivo online e bomba no estado confirmado  ->  bomba=false, sequence=28
+[20:41:54.807] broker derrubado (processo encerrado)
+[20:41:54.818] gateway derrubado (processo encerrado)
+[20:41:54.836] api derrubado (processo encerrado)
+
+==========================================================
+ RESUMO
+==========================================================
+T01  5/5 OK
+T02  6/6 OK
+S01  7/7 OK
+S02  6/6 OK
+S03  12/12 OK
+F01  6/6 OK
+F02  2/2 OK
+F03  7/7 OK
+F04  5/5 OK
+F05  8/8 OK
+F06  3/3 OK
+T03  1/1 OK
+
+68/68 verificações aprovadas.
+Resumo em c:\Projetos\reservatorio-hidroponico-iot\EvidenciasEtapas\Etapa9\resumo.md

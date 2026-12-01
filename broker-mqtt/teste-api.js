@@ -10,9 +10,14 @@
 //   node teste-api.js
 // ======================================================
 
+import { credenciaisDispositivo, exigirSegredo } from "./config.js";
+
 import { spawn } from "node:child_process";
 
 import mqtt from "mqtt";
+
+// Chave das operações de controle (Entrega 9)
+const API_TOKEN = exigirSegredo("API_TOKEN", { minimo: 16 });
 
 import {
   KEYS,
@@ -90,7 +95,10 @@ function enviarComando(deviceId, corpo, base = API_URL, tipo = "application/json
 
   return consultar(`/api/devices/${deviceId}/commands`, base, {
     method: "POST",
-    headers: { "Content-Type": tipo },
+    headers: {
+      "Content-Type": tipo,
+      Authorization: `Bearer ${API_TOKEN}`
+    },
     body: corpo
   });
 }
@@ -149,6 +157,7 @@ function conectarDispositivo(clientId, willTopic) {
 
     const cliente = mqtt.connect(BROKER, {
       clientId,
+      ...credenciaisDispositivo(willTopic.split("/")[0]),
       reconnectPeriod: 0,
       will: {
         topic: willTopic,
@@ -405,6 +414,10 @@ try {
   );
 
   confirmarComandos = false;
+
+  // Entrega 9: a API exige um intervalo mínimo entre
+  // comandos ao mesmo dispositivo (429 antes disso).
+  await esperar(Number(process.env.COMMAND_MIN_INTERVAL_MS ?? 1000) + 100);
 
   const semResposta = await enviarComando(DEVICE_ID, JSON.stringify({ value: false }));
 

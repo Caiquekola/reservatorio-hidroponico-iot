@@ -4,8 +4,11 @@
 // CONFIGURAÇÃO DO WI-FI
 // ======================================================
 
-const char* ssid = "M55 de Caiquekola";
-const char* senha = "12345678";
+// Entrega 9: credenciais em secrets.h (fora do Git)
+#include "secrets.h"
+
+const char* ssid = WIFI_SSID;
+const char* senha = WIFI_PASSWORD;
 
 // Tenta reconectar a cada 10 segundos
 const unsigned long INTERVALO_RECONEXAO = 10000;

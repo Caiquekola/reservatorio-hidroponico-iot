@@ -1,15 +1,24 @@
-# Sobe o Redis local para o gateway (Entrega 5)
+# Sobe o Redis local para o gateway e a API
 #   docker compose up -d
-#   docker exec -it redis-hidroponia redis-cli
+#   docker exec -it redis-hidroponia redis-cli --askpass
+#
+# Entrega 9: a senha vem de REDIS_PASSWORD no arquivo .env
+# desta pasta (o Docker Compose lê o .env sozinho), e a
+# porta só fica acessível na própria máquina.
 services:
   redis:
     image: redis:7-alpine
     container_name: redis-hidroponia
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     # appendonly: grava em disco para não perder o
     # histórico quando o Redis for reiniciado
-    command: ["redis-server", "--appendonly", "yes"]
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --requirepass
+      - "${REDIS_PASSWORD:?defina REDIS_PASSWORD no .env (veja .env.example)}"
     volumes:
       - redis-data:/data
     restart: unless-stopped

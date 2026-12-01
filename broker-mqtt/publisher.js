@@ -1,11 +1,13 @@
+import { credenciaisDispositivo } from "./config.js";
+
 import mqtt from "mqtt";
 import readline from "node:readline";
 
 const BROKER =
-  "mqtt://127.0.0.1:1883";
+  process.env.MQTT_URL || "mqtt://127.0.0.1:1883";
 
 const DEVICE_ID =
-  "irrigacao01";
+  process.env.DEVICE_ID || "irrigacao01";
 
 const TOPIC =
   `${DEVICE_ID}/telemetry`;
@@ -27,7 +29,10 @@ const ACTUATOR_DELAY_MS =
 const client =
   mqtt.connect(BROKER, {
     clientId:
-      "publisher-irrigacao01",
+      `publisher-${DEVICE_ID}`,
+
+    // Mesmas credenciais do ESP32: usuário = deviceId
+    ...credenciaisDispositivo(DEVICE_ID),
 
     // Igual ao ESP32: se a conexão cair, o broker
     // publica "offline" (Last Will) no tópico de

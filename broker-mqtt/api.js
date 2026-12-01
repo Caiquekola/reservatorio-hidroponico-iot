@@ -18,7 +18,10 @@
 // Erro:    { "error": { "code", "message" } }
 // ======================================================
 
-import { randomBytes } from "node:crypto";
+// Primeiro import: carrega o .env antes dos demais módulos
+import { ID_VALIDO, exigirSegredo } from "./config.js";
+
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -42,13 +45,27 @@ import {
   marcarSemConfirmacao
 } from "./redis-store.js";
 
-// Sem autenticação nesta etapa: por padrão só aceita
-// conexões da própria máquina.
+// Por padrão só aceita conexões da própria máquina. Para
+// abrir na rede local, defina API_HOST=0.0.0.0 no .env.
 const API_HOST =
   process.env.API_HOST || "127.0.0.1";
 
 const API_PORT =
   Number(process.env.API_PORT || 3000);
+
+// Entrega 9: chave exigida nas operações de controle
+// (POST /commands). As consultas continuam abertas.
+const API_TOKEN = exigirSegredo("API_TOKEN", { minimo: 16 });
+
+const HASH_TOKEN = createHash("sha256").update(API_TOKEN).digest();
+
+// Intervalo mínimo entre dois comandos ao mesmo
+// dispositivo: evita acionar a bomba em rajada.
+const COMMAND_MIN_INTERVAL_MS =
+  Number(process.env.COMMAND_MIN_INTERVAL_MS ?? 1000);
+
+// deviceId -> horário (ms) do último comando aceito
+const ultimoComando = new Map();
 
 const LIMITE_PADRAO = 50;
 
@@ -62,8 +79,8 @@ const WEB_DIR = path.join(
 );
 
 // deviceId e requestId viram parte da chave do Redis,
-// então ":" e outros separadores não são aceitos.
-const ID_VALIDO = /^[A-Za-z0-9_.-]{1,64}$/;
+// então ":" e outros separadores não são aceitos
+// (ID_VALIDO vem de config.js).
 
 const DATA_ISO = /^\d{4}-\d{2}-\d{2}(T.*)?$/;
 
@@ -118,6 +135,47 @@ function registrarRequisicao(req, res, next) {
     console.log(
       `${req.method} ${req.originalUrl} -> ${res.statusCode} (${Date.now() - inicio} ms)`
     );
+  });
+
+  next();
+}
+
+// Authorization: Bearer <API_TOKEN>. Conferido antes de
+// qualquer consulta ao Redis: quem não tem a chave não
+// descobre nem se o dispositivo existe.
+function exigirToken(req, res, next) {
+
+  const [tipo, token] = (req.get("authorization") ?? "").split(" ");
+
+  const hash = createHash("sha256").update(token ?? "").digest();
+
+  if (tipo !== "Bearer" || !timingSafeEqual(hash, HASH_TOKEN)) {
+
+    console.warn(
+      `[AUTH] Comando recusado sem chave válida: ${req.method} ${req.originalUrl} (${req.ip})`
+    );
+
+    res.set("WWW-Authenticate", "Bearer");
+
+    throw new ErroApi(
+      401,
+      "NAO_AUTORIZADO",
+      "Chave de acesso ausente ou inválida para operações de controle."
+    );
+  }
+
+  next();
+}
+
+// Cabeçalhos básicos de proteção do painel e da API
+function cabecalhosSeguranca(req, res, next) {
+
+  res.set({
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy":
+      "default-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'"
   });
 
   next();
@@ -318,15 +376,25 @@ rotasDispositivo.get("/presence", async (req, res) => {
 // e a confirmação. A API grava o comando e pede o envio.
 // Responde 202: aceito, mas ainda não executado. O
 // resultado sai em GET /commands/:requestId.
-rotasDispositivo.post("/commands", express.json(), async (req, res) => {
+rotasDispositivo.post("/commands", express.json({ limit: "1kb" }), async (req, res) => {
 
   const { deviceId } = req.params;
 
-  const valor = req.body?.value;
+  const corpo = req.body;
 
-  if (typeof valor !== "boolean") {
+  const valor = corpo?.value;
+
+  // Só "value" é aceito: action e target são fixados
+  // aqui, e o cliente não escolhe o que será acionado.
+  if (
+    typeof corpo !== "object" ||
+    corpo === null ||
+    Array.isArray(corpo) ||
+    Object.keys(corpo).length !== 1 ||
+    typeof valor !== "boolean"
+  ) {
     throw parametroInvalido(
-      "O corpo deve ser JSON com \"value\": true ou false."
+      "O corpo deve ser JSON apenas com \"value\": true ou false."
     );
   }
 
@@ -340,7 +408,24 @@ rotasDispositivo.post("/commands", express.json(), async (req, res) => {
     );
   }
 
-  const enviadoEm = new Date();
+  const agora = Date.now();
+
+  const decorrido = agora - (ultimoComando.get(deviceId) ?? 0);
+
+  if (decorrido < COMMAND_MIN_INTERVAL_MS) {
+
+    res.set("Retry-After", String(Math.ceil((COMMAND_MIN_INTERVAL_MS - decorrido) / 1000)));
+
+    throw new ErroApi(
+      429,
+      "COMANDOS_FREQUENTES",
+      `Aguarde ${COMMAND_MIN_INTERVAL_MS} ms entre comandos para o mesmo dispositivo.`
+    );
+  }
+
+  ultimoComando.set(deviceId, agora);
+
+  const enviadoEm = new Date(agora);
 
   // O sufixo evita repetir o id de dois pedidos no mesmo
   // milissegundo.
@@ -449,6 +534,7 @@ app.disable("x-powered-by");
 app.set("json spaces", 2);
 
 app.use(registrarRequisicao);
+app.use(cabecalhosSeguranca);
 
 app.get("/api/health", exigirRedis, async (req, res) => {
 
@@ -462,6 +548,9 @@ app.get("/api/health", exigirRedis, async (req, res) => {
     }
   });
 });
+
+// Controle da bomba: chave conferida antes das rotas
+app.post("/api/devices/:deviceId/commands", exigirToken);
 
 app.use("/api/devices/:deviceId", rotasDispositivo);
 

@@ -1,0 +1,343 @@
+
+######## 2026-12-01T20:41:16.222Z broker iniciado ########
+=================================
+ Broker MQTT iniciado
+ Porta: 18830
+ Autenticação: ativa (usuário e senha)
+ Gateway: gateway
+=================================
+Cliente conectado: gateway-node-iot3 (gateway)
+Cliente gateway-node-iot3 assinou:
+  +/telemetry
+  +/state
+  +/availability
+Cliente conectado: irrigacao01-esp32-simulado (dispositivo irrigacao01)
+Cliente irrigacao01-esp32-simulado assinou:
+  irrigacao01/command
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/availability
+Payload: online
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/state
+Payload: {"deviceId":"irrigacao01","actuator":"bomba_simulada","state":false,"requestId":"startup"}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":40.7,"unit":"cm","sequence":1,"uptimeMs":5729,"wifiRssi":-55,"actuatorState":false}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":41.4,"unit":"cm","sequence":2,"uptimeMs":6727,"wifiRssi":-55,"actuatorState":false}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":42.1,"unit":"cm","sequence":3,"uptimeMs":7730,"wifiRssi":-55,"actuatorState":false}
+
+Mensagem recebida:
+Cliente: gateway-node-iot3
+Topico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":true,"requestId":"cmd-1796157683070-23d4"}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/state
+Payload: {"deviceId":"irrigacao01","actuator":"bomba_simulada","state":true,"requestId":"cmd-1796157683070-23d4"}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":42.8,"unit":"cm","sequence":4,"uptimeMs":8745,"wifiRssi":-55,"actuatorState":true}
+
+Mensagem recebida:
+Cliente: gateway-node-iot3
+Topico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":false,"requestId":"cmd-1796157684159-d576"}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/state
+Payload: {"deviceId":"irrigacao01","actuator":"bomba_simulada","state":false,"requestId":"cmd-1796157684159-d576"}
+[AUTH] Recusado: usuário ausente ou inválido (cliente anonimo)
+Erro do cliente anonimo: usuário inválido
+[AUTH] Recusado: senha inválida para 'irrigacao01' (cliente senha-errada)
+Erro do cliente senha-errada: senha inválida
+[AUTH] Recusado: senha inválida para 'gateway' (cliente gateway-falso)
+Erro do cliente gateway-falso: senha inválida
+Cliente conectado: intruso (dispositivo invasor01)
+[ACL] Assinatura negada: 'intruso' (dispositivo invasor01) em '+/telemetry'
+Cliente intruso assinou:
+  +/telemetry
+[ACL] Publicação negada: 'intruso' (dispositivo invasor01) em 'irrigacao01/command'
+Erro do cliente intruso: publicação não autorizada
+Cliente desconectado: intruso
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":43.5,"unit":"cm","sequence":5,"uptimeMs":9755,"wifiRssi":-55,"actuatorState":false}
+Cliente conectado: falsario (dispositivo invasor02)
+[ACL] Publicação negada: 'falsario' (dispositivo invasor02) em 'irrigacao01/telemetry'
+Erro do cliente falsario: publicação não autorizada
+Cliente desconectado: falsario
+Cliente conectado: esp-comando-proprio (dispositivo outro01)
+[ACL] Publicação negada: 'esp-comando-proprio' (dispositivo outro01) em 'outro01/command'
+Erro do cliente esp-comando-proprio: publicação não autorizada
+Cliente desconectado: esp-comando-proprio
+
+Mensagem recebida:
+Cliente: gateway-node-iot3
+Topico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":true,"requestId":"cmd-1796157685298-62ee"}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/state
+Payload: {"deviceId":"irrigacao01","actuator":"bomba_simulada","state":true,"requestId":"cmd-1796157685298-62ee"}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {json quebrado
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"x","valid":true,"value":"alto","unit":"cm","sequence":900001,"uptimeMs":1,"wifiRssi":-1}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"outro","sensor":"x","valid":true,"value":1,"unit":"cm","sequence":900002,"uptimeMs":1,"wifiRssi":-1}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":44.2,"unit":"cm","sequence":6,"uptimeMs":10766,"wifiRssi":-55,"actuatorState":true}
+Cliente desconectado: irrigacao01-esp32-simulado
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/availability
+Payload: offline
+Cliente conectado: irrigacao01-esp32-simulado (dispositivo irrigacao01)
+Cliente irrigacao01-esp32-simulado assinou:
+  irrigacao01/command
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/availability
+Payload: online
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/state
+Payload: {"deviceId":"irrigacao01","actuator":"bomba_simulada","state":true,"requestId":"startup"}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":44.9,"unit":"cm","sequence":7,"uptimeMs":12779,"wifiRssi":-55,"actuatorState":true}
+
+Mensagem recebida:
+Cliente: gateway-node-iot3
+Topico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":false,"requestId":"cmd-1796157688224-6b36"}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/state
+Payload: {"deviceId":"irrigacao01","actuator":"bomba_simulada","state":false,"requestId":"cmd-1796157688224-6b36"}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":45.6,"unit":"cm","sequence":8,"uptimeMs":13790,"wifiRssi":-55,"actuatorState":false}
+
+Mensagem recebida:
+Cliente: gateway-node-iot3
+Topico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":true,"requestId":"cmd-1796157689327-1954"}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":46.3,"unit":"cm","sequence":9,"uptimeMs":14797,"wifiRssi":-55,"actuatorState":false}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":40,"unit":"cm","sequence":10,"uptimeMs":15808,"wifiRssi":-55,"actuatorState":false}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":40.7,"unit":"cm","sequence":11,"uptimeMs":16819,"wifiRssi":-55,"actuatorState":false}
+
+######## 2026-12-01T20:41:32.528Z broker encerrado (código null) ########
+
+######## 2026-12-01T20:41:36.462Z broker iniciado ########
+=================================
+ Broker MQTT iniciado
+ Porta: 18830
+ Autenticação: ativa (usuário e senha)
+ Gateway: gateway
+=================================
+Cliente conectado: irrigacao01-esp32-simulado (dispositivo irrigacao01)
+Cliente irrigacao01-esp32-simulado assinou:
+  irrigacao01/command
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/availability
+Payload: online
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/state
+Payload: {"deviceId":"irrigacao01","actuator":"bomba_simulada","state":false,"requestId":"startup"}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":41.4,"unit":"cm","sequence":12,"uptimeMs":22884,"wifiRssi":-55,"actuatorState":false}
+Cliente conectado: gateway-node-iot3 (gateway)
+Cliente gateway-node-iot3 assinou:
+  +/telemetry
+  +/state
+  +/availability
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":42.1,"unit":"cm","sequence":13,"uptimeMs":23894,"wifiRssi":-55,"actuatorState":false}
+
+Mensagem recebida:
+Cliente: gateway-node-iot3
+Topico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":true,"requestId":"cmd-1796157699179-f290"}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/state
+Payload: {"deviceId":"irrigacao01","actuator":"bomba_simulada","state":true,"requestId":"cmd-1796157699179-f290"}
+Erro do cliente gateway-node-iot3: read ECONNRESET
+Cliente desconectado: gateway-node-iot3
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":42.8,"unit":"cm","sequence":14,"uptimeMs":24903,"wifiRssi":-55,"actuatorState":true}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":43.5,"unit":"cm","sequence":15,"uptimeMs":25907,"wifiRssi":-55,"actuatorState":true}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":44.2,"unit":"cm","sequence":16,"uptimeMs":26907,"wifiRssi":-55,"actuatorState":true}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":44.9,"unit":"cm","sequence":17,"uptimeMs":27910,"wifiRssi":-55,"actuatorState":true}
+Cliente conectado: gateway-node-iot3 (gateway)
+Cliente gateway-node-iot3 assinou:
+  +/telemetry
+  +/state
+  +/availability
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":45.6,"unit":"cm","sequence":18,"uptimeMs":28923,"wifiRssi":-55,"actuatorState":true}
+
+Mensagem recebida:
+Cliente: gateway-node-iot3
+Topico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":false,"requestId":"cmd-1796157704175-4a4a"}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/state
+Payload: {"deviceId":"irrigacao01","actuator":"bomba_simulada","state":false,"requestId":"cmd-1796157704175-4a4a"}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":46.3,"unit":"cm","sequence":19,"uptimeMs":29933,"wifiRssi":-55,"actuatorState":false}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":40,"unit":"cm","sequence":20,"uptimeMs":30941,"wifiRssi":-55,"actuatorState":false}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":40.7,"unit":"cm","sequence":21,"uptimeMs":31953,"wifiRssi":-55,"actuatorState":false}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":41.4,"unit":"cm","sequence":22,"uptimeMs":32962,"wifiRssi":-55,"actuatorState":false}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":42.1,"unit":"cm","sequence":23,"uptimeMs":33971,"wifiRssi":-55,"actuatorState":false}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":42.8,"unit":"cm","sequence":24,"uptimeMs":34979,"wifiRssi":-55,"actuatorState":false}
+
+Mensagem recebida:
+Cliente: gateway-node-iot3
+Topico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":true,"requestId":"cmd-1796157710127-90a3"}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/state
+Payload: {"deviceId":"irrigacao01","actuator":"bomba_simulada","state":true,"requestId":"cmd-1796157710127-90a3"}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":43.5,"unit":"cm","sequence":25,"uptimeMs":35984,"wifiRssi":-55,"actuatorState":true}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":44.2,"unit":"cm","sequence":26,"uptimeMs":36991,"wifiRssi":-55,"actuatorState":true}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":44.9,"unit":"cm","sequence":27,"uptimeMs":38004,"wifiRssi":-55,"actuatorState":true}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/telemetry
+Payload: {"deviceId":"irrigacao01","sensor":"ultrassonico","valid":true,"value":45.6,"unit":"cm","sequence":28,"uptimeMs":39016,"wifiRssi":-55,"actuatorState":true}
+
+Mensagem recebida:
+Cliente: gateway-node-iot3
+Topico: irrigacao01/command
+Payload: {"action":"set","target":"bomba","value":false,"requestId":"cmd-1796157714764-a069"}
+
+Mensagem recebida:
+Cliente: irrigacao01-esp32-simulado
+Topico: irrigacao01/state
+Payload: {"deviceId":"irrigacao01","actuator":"bomba_simulada","state":false,"requestId":"cmd-1796157714764-a069"}
+
+######## 2026-12-01T20:41:54.807Z broker encerrado (código null) ########

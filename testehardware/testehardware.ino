@@ -96,9 +96,9 @@ void loop() {
     Serial.print(duracao);
     Serial.println(" us)");
   }
-  bool valida = false;
+  // bool valida = false;
   acenderLeds(valida, !valida);
-  valida = !valida;
+  // valida = !valida;
 
   delay(1000);
 }

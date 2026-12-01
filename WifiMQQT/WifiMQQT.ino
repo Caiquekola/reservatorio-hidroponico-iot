@@ -2,26 +2,31 @@
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 
+// Entrega 9: senhas e enderecos ficam em secrets.h, que
+// esta no .gitignore. Modelo: secrets.example.h
+#include "secrets.h"
+
 // ======================================================
 // CONFIGURACAO DO WI-FI
 // ======================================================
 
-const char* ssid = "M55 de Caiquekola";
-const char* senha = "12345678";
+const char* ssid = WIFI_SSID;
+const char* senha = WIFI_PASSWORD;
 
 // ======================================================
 // CONFIGURACAO MQTT
 // ======================================================
 
-const char* MQTT_HOST = "10.90.50.240";
+const char* MQTT_HOST = MQTT_HOST_IP;
 const int MQTT_PORT = 1883;
-
-const char* MQTT_USERNAME = "USUARIO";
-const char* MQTT_PASSWORD = "SENHA";
-
 
 // Identificador unico do dispositivo
 const char* DEVICE_ID = "irrigacao01";
+
+// O broker exige usuario e senha: o usuario e o proprio
+// DEVICE_ID, e a ACL so libera os topicos irrigacao01/...
+const char* MQTT_USERNAME = DEVICE_ID;
+const char* MQTT_PASSWORD = MQTT_DEVICE_PASSWORD;
 
 
 // ======================================================
@@ -301,6 +306,22 @@ void onMqttMessage(
 
 
   // ----------------------------------------------------
+  // VALIDA requestId
+  // ----------------------------------------------------
+  // Ele volta na confirmacao: limitar o tamanho evita
+  // estourar o buffer de 256 bytes da resposta.
+
+  if (strlen(requestId) == 0 || strlen(requestId) > 64) {
+
+    Serial.println(
+      "Comando rejeitado: requestId invalido."
+    );
+
+    return;
+  }
+
+
+  // ----------------------------------------------------
   // VALIDA ACAO
   // ----------------------------------------------------
 
@@ -502,6 +523,17 @@ void conectarMqtt() {
     Serial.println(
       mqttClient.state()
     );
+
+    // 4/5: o broker recusou usuario ou senha. Confira
+    // MQTT_DEVICE_PASSWORD no secrets.h e no .env.
+    if (
+      mqttClient.state() == MQTT_CONNECT_BAD_CREDENTIALS ||
+      mqttClient.state() == MQTT_CONNECT_UNAUTHORIZED
+    ) {
+      Serial.println(
+        "Broker recusou as credenciais (secrets.h)."
+      );
+    }
   }
 }
 
